@@ -1,0 +1,17 @@
+{
+  "name": "bboyzilla-webapp",
+  "version": "2.0.0",
+  "private": true,
+  "description": "B-Boy Zilla Cypher & Battle Timer — Installable offline PWA by Teck-Zilla / str8buttah",
+  "scripts": {
+    "build:css": "tailwindcss -i ./src/input.css -o ./css/tailwind.css --minify",
+    "watch:css": "tailwindcss -i ./src/input.css -o ./css/tailwind.css --watch",
+    "optimize:assets": "node ./scripts/optimize-assets.mjs",
+    "build": "npm run build:css && npm run optimize:assets",
+    "test": "node --test tests/timer-and-state.test.mjs"
+  },
+  "devDependencies": {
+    "sharp": "^0.34.1",
+    "tailwindcss": "^3.4.17"
+  }
+}

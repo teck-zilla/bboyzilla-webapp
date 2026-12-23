@@ -8,7 +8,12 @@
     content="B-Boy Zilla Cypher & Battle Timer by Teck-Zilla / str8buttah — Solo Lab, 1v1 Battle, 7-to-Smoke scoreboard, and built-in Web Audio breakbeat drum machine."
   />
   <meta name="theme-color" content="#0a0b0f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="B-Boy Zilla" />
   <title>B-Boy Zilla — Cypher &amp; Battle Timer</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
   <link
     rel="icon"
     type="image/svg+xml"
@@ -21,8 +26,8 @@
     href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Space+Mono:wght@400;700&family=Teko:wght@600;700&display=swap"
     rel="stylesheet"
   />
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Compiled Tailwind CSS + Theme Styles -->
+  <link rel="stylesheet" href="css/tailwind.css" />
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body class="antialiased">
@@ -52,7 +57,25 @@
       </div>
 
       <!-- Header Utility Controls -->
-      <div class="flex items-center gap-2 self-start sm:self-auto">
+      <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <span
+          id="offlineBadge"
+          role="status"
+          class="hidden items-center gap-1.5 px-2.5 py-2 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[11px] font-mono-timer uppercase tracking-wider"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400" aria-hidden="true"></span>
+          Offline Ready
+        </span>
+
+        <button
+          id="installAppBtn"
+          type="button"
+          class="hidden arcade-btn px-3 py-2 rounded-lg bg-[#161923] border accent-border accent-text hover:bg-white/5 text-xs font-mono-timer font-bold uppercase tracking-wider items-center gap-1.5"
+          title="Install B-Boy Zilla App"
+        >
+          <span>Install App</span>
+        </button>
+
         <button
           id="muteBtn"
           type="button"
@@ -107,12 +130,17 @@
           aria-pressed="true"
           class="ep-btn arcade-btn py-2 px-2 sm:px-3 rounded-xl border-2 flex items-center justify-center sm:justify-start gap-2.5 text-left"
         >
-          <img
-            src="assets/images/bboyzilla1.jpg"
-            alt=""
-            aria-hidden="true"
-            class="ep-thumb hidden sm:block w-11 h-11 rounded-lg object-cover border border-white/20 shrink-0"
-          />
+          <picture class="hidden sm:block shrink-0" aria-hidden="true">
+            <source srcset="assets/images/bboyzilla1.webp" type="image/webp" />
+            <img
+              src="assets/images/bboyzilla1.jpg"
+              alt=""
+              width="44"
+              height="44"
+              decoding="async"
+              class="ep-thumb w-11 h-11 rounded-lg object-cover border border-white/20"
+            />
+          </picture>
           <span class="min-w-0 text-center sm:text-left">
             <span class="block font-display text-xl sm:text-2xl leading-none uppercase tracking-wider">Zilla I</span>
             <span class="block text-[10px] font-mono-timer tracking-widest opacity-80 mt-0.5 truncate">Kaiju Green</span>
@@ -126,12 +154,17 @@
           aria-pressed="false"
           class="ep-btn arcade-btn py-2 px-2 sm:px-3 rounded-xl border-2 flex items-center justify-center sm:justify-start gap-2.5 text-left"
         >
-          <img
-            src="assets/images/bboyzilla2.jpg"
-            alt=""
-            aria-hidden="true"
-            class="ep-thumb hidden sm:block w-11 h-11 rounded-lg object-cover border border-white/20 shrink-0"
-          />
+          <picture class="hidden sm:block shrink-0" aria-hidden="true">
+            <source srcset="assets/images/bboyzilla2.webp" type="image/webp" />
+            <img
+              src="assets/images/bboyzilla2.jpg"
+              alt=""
+              width="44"
+              height="44"
+              decoding="async"
+              class="ep-thumb w-11 h-11 rounded-lg object-cover border border-white/20"
+            />
+          </picture>
           <span class="min-w-0 text-center sm:text-left">
             <span class="block font-display text-xl sm:text-2xl leading-none uppercase tracking-wider">Zilla II</span>
             <span class="block text-[10px] font-mono-timer tracking-widest opacity-80 mt-0.5 truncate">Electric Purple</span>
@@ -145,12 +178,17 @@
           aria-pressed="false"
           class="ep-btn arcade-btn py-2 px-2 sm:px-3 rounded-xl border-2 flex items-center justify-center sm:justify-start gap-2.5 text-left"
         >
-          <img
-            src="assets/images/bboyzilla3.jpg"
-            alt=""
-            aria-hidden="true"
-            class="ep-thumb hidden sm:block w-11 h-11 rounded-lg object-cover border border-white/20 shrink-0"
-          />
+          <picture class="hidden sm:block shrink-0" aria-hidden="true">
+            <source srcset="assets/images/bboyzilla3.webp" type="image/webp" />
+            <img
+              src="assets/images/bboyzilla3.jpg"
+              alt=""
+              width="44"
+              height="44"
+              decoding="async"
+              class="ep-thumb w-11 h-11 rounded-lg object-cover border border-white/20"
+            />
+          </picture>
           <span class="min-w-0 text-center sm:text-left">
             <span class="block font-display text-xl sm:text-2xl leading-none uppercase tracking-wider">Zilla III</span>
             <span class="block text-[10px] font-mono-timer tracking-widest opacity-80 mt-0.5 truncate">Fiery Red</span>
@@ -165,17 +203,23 @@
       >
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-center gap-3.5 min-w-0">
-            <img
-              id="epCoverImg"
-              src="assets/images/bboyzilla1.jpg"
-              alt="Teck-Zilla — B-Boy Zilla (A B-Boy Breaks EP) cover artwork"
-              class="w-16 h-16 rounded-lg object-cover border-2 accent-border shrink-0 shadow-lg"
-            />
+            <picture class="shrink-0">
+              <source id="epCoverWebp" srcset="assets/images/bboyzilla1.webp" type="image/webp" />
+              <img
+                id="epCoverImg"
+                src="assets/images/bboyzilla1.jpg"
+                alt="Teck-Zilla — B-Boy Zilla (B-Boy Breaks EP) cover artwork"
+                width="64"
+                height="64"
+                decoding="async"
+                class="w-16 h-16 rounded-lg object-cover border-2 accent-border shadow-lg"
+              />
+            </picture>
             <div class="space-y-1 min-w-0">
               <div class="flex items-center gap-2">
                 <span class="inline-block w-2 h-2 rounded-full accent-bg shrink-0" aria-hidden="true"></span>
                 <h2 id="epTitle" class="font-display text-2xl uppercase tracking-wider text-white leading-none truncate">
-                  B-Boy Zilla (A B-Boy Breaks EP)
+                  B-Boy Zilla (B-Boy Breaks EP)
                 </h2>
               </div>
               <p id="epDescription" class="text-xs font-mono-timer text-zinc-400">
@@ -211,10 +255,7 @@
             id="bandcampIframeContainer"
             class="w-full max-w-[350px] rounded-xl overflow-hidden border border-white/15 bg-[#0f1118] shadow-2xl"
           ></div>
-          <p id="embedStatusNote" class="text-[10px] font-mono-timer text-zinc-500 text-center">
-            Preview mode. Set each EP&apos;s Bandcamp <code class="text-zinc-300">albumId</code> in
-            <code class="text-zinc-300">js/config.js</code> for live embedded playback.
-          </p>
+          <p id="embedStatusNote" class="hidden text-[10px] font-mono-timer text-zinc-500 text-center"></p>
         </div>
       </div>
     </section>
@@ -493,6 +534,7 @@
   <script defer src="js/audio.js"></script>
   <script defer src="js/timer.js"></script>
   <script defer src="js/ui.js"></script>
+  <script defer src="js/pwa.js"></script>
   <script defer src="js/app.js"></script>
 </body>
 </html>

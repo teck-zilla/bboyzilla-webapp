@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const { State, AudioEngine, TimerEngine, UI } = global.BBoyZilla;
+  const { State, AudioEngine, TimerEngine, UI, PWA } = global.BBoyZilla;
 
   function isEditableTarget(target) {
     if (!target) return false;
@@ -189,6 +189,18 @@
         toggleBeat();
       }
     });
+
+    // PWA install prompt, Service Worker registration, and online/offline sync
+    if (PWA && typeof PWA.initPWA === 'function') {
+      PWA.initPWA({
+        installBtn: els.installAppBtn,
+        offlineBadge: els.offlineBadge,
+        onConnectivityChange: () => {
+          ui.invalidateEmbed();
+          ui.renderStreamCard(state);
+        }
+      });
+    }
 
     // Initial render
     ui.applyEPTheme(state);

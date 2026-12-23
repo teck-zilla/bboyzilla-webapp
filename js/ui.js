@@ -28,6 +28,9 @@
       muteLabel: doc.getElementById('muteLabel'),
       headerBandcampLink: doc.getElementById('headerBandcampLink'),
       cardBandcampLink: doc.getElementById('cardBandcampLink'),
+      installAppBtn: doc.getElementById('installAppBtn'),
+      offlineBadge: doc.getElementById('offlineBadge'),
+      epCoverWebp: doc.getElementById('epCoverWebp'),
       epCoverImg: doc.getElementById('epCoverImg'),
       epTitle: doc.getElementById('epTitle'),
       epDescription: doc.getElementById('epDescription'),
@@ -59,7 +62,7 @@
       beatSteps: doc.querySelectorAll('.beat-step')
     };
 
-    let lastRenderedEmbedId = null;
+    let lastRenderedEmbedKey = null;
 
     function clearElement(node) {
       while (node.firstChild) {
@@ -67,42 +70,60 @@
       }
     }
 
+    function invalidateEmbed() {
+      lastRenderedEmbedKey = null;
+    }
+
     function renderBandcampEmbed(ep) {
       if (!els.bandcampIframeContainer) return;
-      if (lastRenderedEmbedId === ep.id) return;
-      lastRenderedEmbedId = ep.id;
+      const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+      const hasRealId = Boolean(ep.albumId) && !ep.albumId.startsWith('PLACEHOLDER_');
+      const embedKey = `${ep.id}:${isOnline ? 'online' : 'offline'}`;
+
+      if (lastRenderedEmbedKey === embedKey) return;
+      lastRenderedEmbedKey = embedKey;
 
       clearElement(els.bandcampIframeContainer);
       const linkColor = ep.primary.replace('#', '');
-      const hasRealId = !ep.albumId.startsWith('PLACEHOLDER_');
 
       if (els.embedStatusNote) {
-        els.embedStatusNote.classList.toggle('hidden', hasRealId);
+        if (!isOnline) {
+          els.embedStatusNote.textContent =
+            'Offline mode active — Bandcamp streaming will reconnect automatically when online.';
+          els.embedStatusNote.classList.remove('hidden');
+        } else if (!hasRealId) {
+          els.embedStatusNote.textContent =
+            'Preview mode. Set each EP albumId in js/config.js for live embedded playback.';
+          els.embedStatusNote.classList.remove('hidden');
+        } else {
+          els.embedStatusNote.classList.add('hidden');
+        }
       }
 
-      if (hasRealId) {
+      if (hasRealId && isOnline) {
         const iframe = doc.createElement('iframe');
         iframe.style.border = '0';
         iframe.style.width = '100%';
         iframe.style.height = '470px';
+        iframe.loading = 'lazy';
         iframe.src = `https://bandcamp.com/EmbeddedPlayer/album=${encodeURIComponent(
           ep.albumId
         )}/size=large/bgcol=12141c/linkcol=${encodeURIComponent(
           linkColor
         )}/tracklist=true/transparent=true/`;
         iframe.setAttribute('seamless', '');
-        iframe.title = `${ep.name} Bandcamp Player`;
+        iframe.title = `${ep.name} by ${ep.artist || 'Teck-Zilla'} Bandcamp Player`;
 
         const fallbackLink = doc.createElement('a');
         fallbackLink.href = ep.url;
-        fallbackLink.textContent = `${ep.name} by str8buttah`;
+        fallbackLink.textContent = `${ep.name} by ${ep.artist || 'Teck-Zilla'}`;
         iframe.appendChild(fallbackLink);
 
         els.bandcampIframeContainer.appendChild(iframe);
         return;
       }
 
-      // Rich cover-art preview card when using placeholder album IDs
+      // Offline or preview fallback card using cached EP cover artwork
       const wrapper = doc.createElement('div');
       wrapper.className = 'p-4 flex flex-col items-center text-center gap-3';
 
@@ -111,23 +132,33 @@
       artFrame.style.borderColor = ep.primary;
       artFrame.style.boxShadow = `0 0 22px ${ep.glow}`;
 
+      const picture = doc.createElement('picture');
+      if (ep.coverWebp) {
+        const source = doc.createElement('source');
+        source.srcset = ep.coverWebp;
+        source.type = 'image/webp';
+        picture.appendChild(source);
+      }
       const img = doc.createElement('img');
       img.src = ep.cover;
       img.alt = ep.coverAlt;
       img.className = 'w-full h-full object-cover';
       img.loading = 'lazy';
+      picture.appendChild(img);
 
       const badge = doc.createElement('span');
       badge.className =
         'absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-3 py-1 rounded-full border border-white/20 bg-black/80 text-[10px] font-mono-timer text-zinc-200 backdrop-blur-sm';
-      badge.textContent = 'Standard Embed Layout (350 × 470)';
+      badge.textContent = isOnline ? 'Standard Embed Layout (350 × 470)' : 'Offline • Built-In Break Loop Ready';
 
-      artFrame.appendChild(img);
+      artFrame.appendChild(picture);
       artFrame.appendChild(badge);
 
       const caption = doc.createElement('p');
       caption.className = 'text-[11px] font-mono-timer text-zinc-400';
-      caption.textContent = `Ready for ${ep.name} live Bandcamp player.`;
+      caption.textContent = isOnline
+        ? `Ready for ${ep.name} live Bandcamp player.`
+        : `You are offline. Use the Quick Break Loop while away from Wi-Fi, or reconnect to stream ${ep.name}.`;
 
       const cta = doc.createElement('a');
       cta.href = ep.url;
@@ -137,7 +168,7 @@
         'arcade-btn w-full py-2.5 rounded-lg font-mono-timer font-bold text-xs uppercase tracking-wider text-center';
       cta.style.backgroundColor = ep.primary;
       cta.style.color = ep.contrastText;
-      cta.textContent = 'Stream Full EP on Bandcamp ↗';
+      cta.textContent = 'Open EP on Bandcamp ↗';
 
       wrapper.appendChild(artFrame);
       wrapper.appendChild(caption);
@@ -178,6 +209,10 @@
       els.cardBandcampLink.href = ep.url;
       els.epTitle.textContent = ep.name;
       els.epDescription.textContent = ep.desc;
+
+      if (els.epCoverWebp && ep.coverWebp) {
+        els.epCoverWebp.srcset = ep.coverWebp;
+      }
 
       if (els.epCoverImg) {
         els.epCoverImg.src = ep.cover;
@@ -419,6 +454,7 @@
 
     return {
       els,
+      invalidateEmbed,
       applyEPTheme,
       renderStreamCard,
       renderModeUI,

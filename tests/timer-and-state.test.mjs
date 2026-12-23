@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
+const ROOT = path.resolve(import.meta.dirname, '..');
 const Config = require('../js/config.js');
 const State = require('../js/state.js');
 const TimerEngine = require('../js/timer.js');
@@ -221,3 +224,46 @@ test('TimerEngine tracks time accurately using wall-clock timestamps without dri
 
   engine.destroy();
 });
+
+test('EP catalog has real Bandcamp album IDs and existing WebP + JPG cover assets', () => {
+  assert.deepEqual(
+    Config.EPS.map((ep) => ep.albumId),
+    ['3933066688', '164519588', '961172642']
+  );
+
+  for (const ep of Config.EPS) {
+    assert.ok(/^\d+$/.test(ep.albumId), `Expected numeric albumId for ${ep.id}`);
+    assert.ok(fs.existsSync(path.join(ROOT, ep.cover)), `Missing JPG cover: ${ep.cover}`);
+    assert.ok(fs.existsSync(path.join(ROOT, ep.coverWebp)), `Missing WebP cover: ${ep.coverWebp}`);
+  }
+});
+
+test('PWA manifest, Service Worker precache list, and compiled Tailwind CSS are valid', () => {
+  const manifestPath = path.join(ROOT, 'manifest.webmanifest');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  assert.equal(manifest.display, 'standalone');
+  assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 3);
+  for (const icon of manifest.icons) {
+    assert.ok(fs.existsSync(path.join(ROOT, icon.src)), `Missing manifest icon: ${icon.src}`);
+  }
+
+  const swSource = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  const precacheBlock = swSource.match(/APP_SHELL_ASSETS\s*=\s*\[([\s\S]*?)\]/);
+  assert.ok(precacheBlock, 'Expected APP_SHELL_ASSETS array in sw.js');
+  const assets = [...precacheBlock[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  assert.ok(assets.length > 10);
+  for (const asset of assets) {
+    if (asset === './') continue;
+    const rel = asset.replace(/^\.\//, '');
+    assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing SW precache asset: ${rel}`);
+  }
+
+  const tailwindCss = fs.readFileSync(path.join(ROOT, 'css', 'tailwind.css'), 'utf8');
+  assert.ok(tailwindCss.length > 1000, 'Expected compiled Tailwind CSS output');
+
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.equal(html.includes('cdn.tailwindcss.com'), false, 'Tailwind Play CDN should be removed');
+  assert.equal(html.includes('css/tailwind.css'), true);
+  assert.equal(html.includes('manifest.webmanifest'), true);
+});
+
