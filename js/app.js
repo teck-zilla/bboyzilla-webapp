@@ -319,6 +319,9 @@
       const track = (BUILT_IN_BREAKS || []).find((b) => b.id === breakId);
       if (!track) return;
 
+      // Unlock Web Audio synchronously inside the user click gesture before any await
+      audio.ensureContext();
+
       state.activeBreakId = track.id;
       state.customSampleName = `${track.label} (${track.bpm} BPM)`;
       state.bpm = track.bpm;
@@ -340,9 +343,12 @@
         persist();
         ui.renderSettingsPills(state);
         ui.renderAudioControls(state, audio.isBeatPlaying());
-      } catch (_) {
+      } catch (err) {
+        audio.stopBeat();
+        ui.renderAudioControls(state, false);
         if (els.audioSourceLabel) {
-          els.audioSourceLabel.textContent = `Could not load ${track.label}`;
+          const reason = err && err.message ? ` (${err.message})` : '';
+          els.audioSourceLabel.textContent = `Could not load ${track.label}${reason}`;
         }
       }
     }

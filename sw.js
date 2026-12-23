@@ -1,4 +1,4 @@
-const APP_CACHE = 'bboyzilla-app-v5';
+const APP_CACHE = 'bboyzilla-app-v6';
 const FONT_CACHE = 'bboyzilla-fonts-v1';
 
 const APP_SHELL_ASSETS = [
@@ -53,9 +53,16 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+function isMediaAsset(pathname) {
+  return /\.(mp3|wav|ogg|m4a|webp|jpg|jpeg|png|svg|ico)$/i.test(pathname);
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
+
+  // Let browser handle HTTP Range requests (e.g. HTML5 <audio> streaming) directly
+  if (request.headers.has('range')) return;
 
   const url = new URL(request.url);
 
@@ -71,7 +78,7 @@ self.addEventListener('fetch', (event) => {
         const cached = await cache.match(request);
         const networkPromise = fetch(request)
           .then((res) => {
-            if (res && (res.ok || res.type === 'opaque')) {
+            if (res && (res.status === 200 || res.type === 'opaque')) {
               cache.put(request, res.clone());
             }
             return res;
@@ -83,33 +90,43 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin app shell: cache-first with background refresh + offline index fallback
-  if (url.origin === self.location.origin) {
+  if (url.origin !== self.location.origin) return;
+
+  // Media assets (audio loops, images, icons): cache-first with offline support
+  if (isMediaAsset(url.pathname)) {
     event.respondWith(
       caches.open(APP_CACHE).then(async (cache) => {
         const cached = await cache.match(request);
-        const networkFetch = fetch(request)
-          .then((res) => {
-            if (res && res.ok) {
-              cache.put(request, res.clone());
-            }
-            return res;
-          })
-          .catch(() => null);
+        if (cached) return cached;
 
-        if (cached) {
-          event.waitUntil(networkFetch);
-          return cached;
+        const networkRes = await fetch(request).catch(() => null);
+        if (networkRes && networkRes.status === 200) {
+          cache.put(request, networkRes.clone());
         }
+        return networkRes || Response.error();
+      })
+    );
+    return;
+  }
 
-        const networkRes = await networkFetch;
-        if (networkRes) return networkRes;
-
+  // App code (HTML, JS, CSS, manifest): network-first so updates go live immediately,
+  // falling back cleanly to cache when offline.
+  event.respondWith(
+    caches.open(APP_CACHE).then(async (cache) => {
+      try {
+        const networkRes = await fetch(request);
+        if (networkRes && networkRes.status === 200) {
+          cache.put(request, networkRes.clone());
+        }
+        return networkRes;
+      } catch (_) {
+        const cached = await cache.match(request);
+        if (cached) return cached;
         if (request.mode === 'navigate') {
           return cache.match('./index.html');
         }
         return Response.error();
-      })
-    );
-  }
+      }
+    })
+  );
 });

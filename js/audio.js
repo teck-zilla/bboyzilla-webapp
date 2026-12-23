@@ -46,9 +46,11 @@
     let customSource = null;
     let fallbackAudioEl = null;
     let fallbackAudioUrl = null;
+    let fallbackAudioKey = null;
     let sampleNativeBpm = null;
     let samplePlaybackRate = DEFAULTS.sampleRate;
     let loadGeneration = 0;
+    let unlocked = false;
 
     // Tap tempo history
     let tapTimestamps = [];
@@ -71,6 +73,17 @@
       }
       if (audioCtx.state === 'suspended') {
         audioCtx.resume().catch(() => {});
+      }
+      // Play a 1-sample silent buffer synchronously inside user gesture to unlock iOS/mobile Web Audio
+      if (!unlocked) {
+        try {
+          const silent = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
+          const src = audioCtx.createBufferSource();
+          src.buffer = silent;
+          src.connect(audioCtx.destination);
+          src.start(0);
+          unlocked = true;
+        } catch (_) {}
       }
       return audioCtx;
     }
@@ -245,18 +258,29 @@
     function startCustomSource(ctx) {
       stopCustomSource();
       if (customBuffer && beatGain && ctx) {
-        const src = ctx.createBufferSource();
-        src.buffer = customBuffer;
-        src.loop = true;
-        src.playbackRate.value = samplePlaybackRate;
-        src.connect(beatGain);
-        src.start(ctx.currentTime + 0.02);
-        customSource = src;
+        const launch = () => {
+          if (!beatPlaying || !customBuffer) return;
+          stopCustomSource();
+          const src = ctx.createBufferSource();
+          src.buffer = customBuffer;
+          src.loop = true;
+          src.playbackRate.value = samplePlaybackRate;
+          src.connect(beatGain);
+          src.start(ctx.currentTime + 0.02);
+          customSource = src;
+        };
+
+        if (ctx.state === 'suspended') {
+          ctx.resume().then(launch).catch(() => {});
+        } else {
+          launch();
+        }
         return;
       }
       if (fallbackAudioUrl && typeof global.Audio === 'function') {
-        if (!fallbackAudioEl || fallbackAudioEl.src !== fallbackAudioUrl) {
+        if (!fallbackAudioEl || fallbackAudioKey !== fallbackAudioUrl) {
           fallbackAudioEl = new global.Audio(fallbackAudioUrl);
+          fallbackAudioKey = fallbackAudioUrl;
         }
         fallbackAudioEl.loop = true;
         fallbackAudioEl.volume = beatVolume;
@@ -333,18 +357,28 @@
         };
       }
 
+      const isFileProtocol = Boolean(global.location && global.location.protocol === 'file:');
+
       // Preferred path: fetch + decodeAudioData (gapless Web Audio loop + offline SW cache)
-      if (ctx && typeof global.fetch === 'function') {
+      if (ctx && typeof global.fetch === 'function' && !isFileProtocol) {
+        const response = await global.fetch(url);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status} loading ${url}`);
+        }
+        const contentType = response.headers && response.headers.get('content-type');
+        if (contentType && contentType.includes('text/html')) {
+          throw new Error(`Audio file not found at ${url}`);
+        }
+
+        const arrayBuffer = await response.arrayBuffer();
         try {
-          const response = await global.fetch(url);
-          if (!response.ok) throw new Error(`HTTP ${response.status}`);
-          const arrayBuffer = await response.arrayBuffer();
           const decoded = await ctx.decodeAudioData(arrayBuffer);
           decodedBufferCache.set(url, decoded);
           if (gen !== loadGeneration) {
             return { name: customName, bpm, playbackRate: samplePlaybackRate, stale: true };
           }
           fallbackAudioUrl = null;
+          fallbackAudioKey = null;
           customBuffer = decoded;
           customName = String(label || 'Built-In Break').slice(0, 48);
           sampleNativeBpm = resolvedBpm;
@@ -359,7 +393,7 @@
             stale: false
           };
         } catch (_) {
-          // Fall through to HTML5 Audio element fallback (e.g. file:// CORS)
+          // If Web Audio decodeAudioData fails on a valid audio response, fall through to HTML5 <audio>
         }
       }
 
@@ -367,7 +401,7 @@
         return { name: customName, bpm, playbackRate: samplePlaybackRate, stale: true };
       }
 
-      // Fallback path for local file:// launches
+      // Fallback path for local file:// launches or browsers that prefer native <audio> MP3 decoding
       customBuffer = null;
       fallbackAudioUrl = url;
       customName = String(label || 'Built-In Break').slice(0, 48);
@@ -390,6 +424,7 @@
       customBuffer = null;
       customName = null;
       fallbackAudioUrl = null;
+      fallbackAudioKey = null;
       sampleNativeBpm = null;
       samplePlaybackRate = 1.0;
     }
