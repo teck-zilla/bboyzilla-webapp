@@ -321,7 +321,17 @@ test('PWA manifest, Service Worker precache list, and compiled Tailwind CSS are 
 });
 
 test('Built-in Teck-Zilla break loops exist, are cached in sw.js, and auto-sync BPM', async () => {
-  assert.equal(Config.BUILT_IN_BREAKS.length, 6);
+  assert.deepEqual(
+    Config.BUILT_IN_BREAKS.map((b) => b.label),
+    [
+      'Afro Truffle B-Boy',
+      'Iron B-Boy',
+      'Open Up B-Boy',
+      "Dumebi's B-Boy",
+      'Radio B-Boy',
+      'Nothing but JB B-boys'
+    ]
+  );
 
   const swSource = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -342,7 +352,7 @@ test('Built-in Teck-Zilla break loops exist, are cached in sw.js, and auto-sync 
 
   // AudioEngine auto-matches BPM and syncs playbackRate when BPM changes
   const audio = AudioEngine.createAudioEngine();
-  const loaded = await audio.loadSampleFromUrl('assets/audio/zilla2-break.mp3', 'Zilla Break 2', 120);
+  const loaded = await audio.loadSampleFromUrl('assets/audio/zilla2-break.mp3', 'Iron B-Boy', 120);
   assert.equal(loaded.bpm, 120);
   assert.equal(loaded.playbackRate, 1);
 

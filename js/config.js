@@ -88,37 +88,37 @@
   const BUILT_IN_BREAKS = [
     {
       id: 'zilla1',
-      label: 'Zilla Break 1',
+      label: 'Afro Truffle B-Boy',
       bpm: 117,
       src: 'assets/audio/zilla1-break.mp3'
     },
     {
       id: 'zilla2',
-      label: 'Zilla Break 2',
+      label: 'Iron B-Boy',
       bpm: 120,
       src: 'assets/audio/zilla2-break.mp3'
     },
     {
       id: 'zilla3',
-      label: 'Zilla Break 3',
+      label: 'Open Up B-Boy',
       bpm: 119,
       src: 'assets/audio/zilla3-break.mp3'
     },
     {
       id: 'zilla4',
-      label: 'Zilla Break 4',
+      label: "Dumebi's B-Boy",
       bpm: 120,
       src: 'assets/audio/zilla4-break.mp3'
     },
     {
       id: 'zilla5',
-      label: 'Zilla Break 5',
+      label: 'Radio B-Boy',
       bpm: 117,
       src: 'assets/audio/zilla5-break.mp3'
     },
     {
       id: 'zilla6',
-      label: 'Zilla Break 6',
+      label: 'Nothing but JB B-boys',
       bpm: 120,
       src: 'assets/audio/zilla6-break.mp3'
     }
