@@ -192,14 +192,14 @@ test('Tap Tempo computes accurate BPM, clamps bounds, and resets after idle paus
   assert.deepEqual(audio.recordTap(1000), { bpm: null, tapCount: 1 });
 
   // 500ms interval -> 120 BPM
-  assert.deepEqual(audio.recordTap(1500), { bpm: 120, tapCount: 2 });
-  assert.deepEqual(audio.recordTap(2000), { bpm: 120, tapCount: 3 });
+  assert.deepEqual(audio.recordTap(1500), { bpm: 120, tapCount: 2, playbackRate: 1 });
+  assert.deepEqual(audio.recordTap(2000), { bpm: 120, tapCount: 3, playbackRate: 1 });
 
   // Idle pause > 2000ms resets tap history
   assert.deepEqual(audio.recordTap(5000), { bpm: null, tapCount: 1 });
 
   // 600ms interval -> 100 BPM
-  assert.deepEqual(audio.recordTap(5600), { bpm: 100, tapCount: 2 });
+  assert.deepEqual(audio.recordTap(5600), { bpm: 100, tapCount: 2, playbackRate: 1 });
 });
 
 test('TimerEngine tracks wall-clock time, fires history hooks, and runs 7-to-Smoke 25-min clock', () => {
@@ -319,3 +319,38 @@ test('PWA manifest, Service Worker precache list, and compiled Tailwind CSS are 
   assert.equal(html.includes('css/tailwind.css'), true);
   assert.equal(html.includes('manifest.webmanifest'), true);
 });
+
+test('Built-in Teck-Zilla break loops exist, are cached in sw.js, and auto-sync BPM', async () => {
+  assert.equal(Config.BUILT_IN_BREAKS.length, 6);
+
+  const swSource = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+
+  for (const track of Config.BUILT_IN_BREAKS) {
+    assert.ok(fs.existsSync(path.join(ROOT, track.src)), `Missing audio file: ${track.src}`);
+    assert.ok(track.bpm >= 80 && track.bpm <= 145, `BPM out of range for ${track.id}`);
+    assert.ok(swSource.includes(`./${track.src}`), `Expected ${track.src} in sw.js precache`);
+    assert.ok(html.includes(`data-break="${track.id}"`), `Expected preset button for ${track.id}`);
+  }
+
+  // State sanitizes and preserves activeBreakId
+  const invalid = State.createInitialState({ activeBreakId: 'does-not-exist' });
+  assert.equal(invalid.activeBreakId, null);
+
+  const valid = State.createInitialState({ activeBreakId: 'zilla3' });
+  assert.equal(valid.activeBreakId, 'zilla3');
+
+  // AudioEngine auto-matches BPM and syncs playbackRate when BPM changes
+  const audio = AudioEngine.createAudioEngine();
+  const loaded = await audio.loadSampleFromUrl('assets/audio/zilla2-break.mp3', 'Zilla Break 2', 120);
+  assert.equal(loaded.bpm, 120);
+  assert.equal(loaded.playbackRate, 1);
+
+  const pitchedUp = audio.setBpm(132);
+  assert.equal(pitchedUp.bpm, 132);
+  assert.ok(Math.abs(pitchedUp.playbackRate - 1.1) < 0.001);
+
+  const slowed = audio.setSamplePlaybackRate(0.95);
+  assert.equal(slowed.bpm, 114);
+});
+

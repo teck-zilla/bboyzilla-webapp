@@ -2,7 +2,7 @@
   'use strict';
 
   const { Config, State, AudioEngine, TimerEngine, UI, PWA } = global.BBoyZilla;
-  const { EPS, DEFAULTS } = Config;
+  const { EPS, BUILT_IN_BREAKS, DEFAULTS } = Config;
 
   function isEditableTarget(target) {
     if (!target) return false;
@@ -304,19 +304,79 @@
     }
     els.muteBtn.addEventListener('click', toggleMute);
 
-    // Breakbeat drum machine + Mixer + Tap Tempo + Custom Sample Deck
-    function toggleBeat() {
+    // Breakbeat drum machine + Built-In Teck-Zilla Breaks + Mixer + Tap Tempo + Sample Deck
+    function syncSampleRateDisplay(rate) {
+      if (els.sampleRateSlider) {
+        const clampedPct = Math.round(Math.min(115, Math.max(85, rate * 100)));
+        els.sampleRateSlider.value = String(clampedPct);
+      }
+      if (els.sampleRateValue) {
+        els.sampleRateValue.textContent = `${rate.toFixed(2)}x`;
+      }
+    }
+
+    async function selectBuiltInBreak(breakId, autoPlay = true) {
+      const track = (BUILT_IN_BREAKS || []).find((b) => b.id === breakId);
+      if (!track) return;
+
+      state.activeBreakId = track.id;
+      state.customSampleName = `${track.label} (${track.bpm} BPM)`;
+      state.bpm = track.bpm;
+      persist();
+      ui.renderSettingsPills(state);
+      ui.renderAudioControls(state, audio.isBeatPlaying());
+      if (els.audioSourceLabel) {
+        els.audioSourceLabel.textContent = `Loading ${track.label}...`;
+      }
+
+      try {
+        const loaded = await audio.loadSampleFromUrl(track.src, track.label, track.bpm);
+        if (loaded.stale) return;
+        state.bpm = loaded.bpm;
+        syncSampleRateDisplay(loaded.playbackRate);
+        if (autoPlay && !audio.isBeatPlaying()) {
+          audio.startBeat();
+        }
+        persist();
+        ui.renderSettingsPills(state);
+        ui.renderAudioControls(state, audio.isBeatPlaying());
+      } catch (_) {
+        if (els.audioSourceLabel) {
+          els.audioSourceLabel.textContent = `Could not load ${track.label}`;
+        }
+      }
+    }
+
+    async function toggleBeat() {
+      if (!audio.isBeatPlaying() && state.activeBreakId && !audio.hasCustomSample()) {
+        await selectBuiltInBreak(state.activeBreakId, true);
+        return;
+      }
       const playing = audio.toggleBeat();
       ui.renderAudioControls(state, playing);
     }
-    els.beatToggleBtn.addEventListener('click', toggleBeat);
+
+    els.beatToggleBtn.addEventListener('click', () => {
+      toggleBeat();
+    });
     if (els.displayBeatBtn) {
-      els.displayBeatBtn.addEventListener('click', toggleBeat);
+      els.displayBeatBtn.addEventListener('click', () => {
+        toggleBeat();
+      });
     }
+
+    els.builtinBreakBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectBuiltInBreak(btn.dataset.break, true);
+      });
+    });
 
     els.bpmSlider.addEventListener('input', (e) => {
       state.bpm = Number(e.target.value);
-      audio.setBpm(state.bpm);
+      const res = audio.setBpm(state.bpm);
+      if (audio.hasCustomSample() && audio.getSampleNativeBpm()) {
+        syncSampleRateDisplay(res.playbackRate);
+      }
       ui.renderSettingsPills(state);
     });
     els.bpmSlider.addEventListener('change', persist);
@@ -326,6 +386,9 @@
         const res = audio.recordTap();
         if (res && res.bpm !== null) {
           state.bpm = res.bpm;
+          if (audio.hasCustomSample() && audio.getSampleNativeBpm()) {
+            syncSampleRateDisplay(res.playbackRate);
+          }
           ui.renderSettingsPills(state);
           persist();
         }
@@ -353,10 +416,12 @@
     els.beatPatternBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         state.beatPattern = btn.dataset.pattern;
+        state.activeBreakId = null;
         audio.setPattern(state.beatPattern);
-        if (audio.hasCustomSample()) {
+        if (audio.hasCustomSample() || state.customSampleName) {
           audio.clearCustomSample();
           state.customSampleName = null;
+          syncSampleRateDisplay(1.0);
           ui.renderAudioControls(state, audio.isBeatPlaying());
         }
         persist();
@@ -372,10 +437,15 @@
         try {
           const buf = await file.arrayBuffer();
           const loaded = await audio.loadSampleFromArrayBuffer(buf, file.name);
+          if (loaded.stale) return;
+          state.activeBreakId = null;
           state.customSampleName = loaded.name;
+          syncSampleRateDisplay(1.0);
           if (!audio.isBeatPlaying()) {
             audio.startBeat();
           }
+          persist();
+          ui.renderSettingsPills(state);
           ui.renderAudioControls(state, audio.isBeatPlaying());
         } catch (_) {
           if (els.audioSourceLabel) {
@@ -390,7 +460,11 @@
     if (els.clearSampleBtn) {
       els.clearSampleBtn.addEventListener('click', () => {
         audio.clearCustomSample();
+        state.activeBreakId = null;
         state.customSampleName = null;
+        syncSampleRateDisplay(1.0);
+        persist();
+        ui.renderSettingsPills(state);
         ui.renderAudioControls(state, audio.isBeatPlaying());
       });
     }
@@ -398,11 +472,16 @@
     if (els.sampleRateSlider) {
       els.sampleRateSlider.addEventListener('input', (e) => {
         const rate = Number(e.target.value) / 100;
-        audio.setSamplePlaybackRate(rate);
+        const res = audio.setSamplePlaybackRate(rate);
         if (els.sampleRateValue) {
-          els.sampleRateValue.textContent = `${rate.toFixed(2)}x`;
+          els.sampleRateValue.textContent = `${res.playbackRate.toFixed(2)}x`;
+        }
+        if (audio.getSampleNativeBpm()) {
+          state.bpm = res.bpm;
+          ui.renderSettingsPills(state);
         }
       });
+      els.sampleRateSlider.addEventListener('change', persist);
     }
 
     // Big-Screen / Projector "Cypher Display" Mode
@@ -500,6 +579,14 @@
           ui.renderStreamCard(state);
         }
       });
+    }
+
+    // Restore saved built-in break display name on boot
+    if (state.activeBreakId) {
+      const savedBreak = (BUILT_IN_BREAKS || []).find((b) => b.id === state.activeBreakId);
+      if (savedBreak) {
+        state.customSampleName = `${savedBreak.label} (${savedBreak.bpm} BPM)`;
+      }
     }
 
     // Initial render

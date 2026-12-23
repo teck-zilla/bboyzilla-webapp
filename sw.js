@@ -1,4 +1,4 @@
-const APP_CACHE = 'bboyzilla-app-v3';
+const APP_CACHE = 'bboyzilla-app-v4';
 const FONT_CACHE = 'bboyzilla-fonts-v1';
 
 const APP_SHELL_ASSETS = [
@@ -23,7 +23,13 @@ const APP_SHELL_ASSETS = [
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/icon-maskable-512.png',
-  './assets/icons/apple-touch-icon.png'
+  './assets/icons/apple-touch-icon.png',
+  './assets/audio/zilla1-break.mp3',
+  './assets/audio/zilla2-break.mp3',
+  './assets/audio/zilla3-break.mp3',
+  './assets/audio/zilla4-break.mp3',
+  './assets/audio/zilla5-break.mp3',
+  './assets/audio/zilla6-break.mp3'
 ];
 
 self.addEventListener('install', (event) => {

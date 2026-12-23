@@ -133,6 +133,7 @@
       restBtns: doc.querySelectorAll('.rest-btn'),
       swapBtns: doc.querySelectorAll('.swap-btn'),
       roundsBtns: doc.querySelectorAll('.rounds-btn'),
+      builtinBreakBtns: doc.querySelectorAll('.builtin-break-btn'),
       beatPatternBtns: doc.querySelectorAll('.beat-pattern-btn'),
       beatSteps: doc.querySelectorAll('.beat-step')
     };
@@ -465,8 +466,16 @@
       });
       els.roundsPerDancerLabel.textContent = String(state.roundsPerDancer);
 
+      const usingSample = Boolean(state.activeBreakId || state.customSampleName);
+
+      els.builtinBreakBtns.forEach((btn) => {
+        const active = btn.dataset.break === state.activeBreakId;
+        btn.dataset.active = String(active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+
       els.beatPatternBtns.forEach((btn) => {
-        const active = btn.dataset.pattern === state.beatPattern;
+        const active = !usingSample && btn.dataset.pattern === state.beatPattern;
         btn.dataset.active = String(active);
         btn.setAttribute('aria-pressed', String(active));
       });
@@ -698,9 +707,11 @@
         btn.setAttribute('aria-pressed', String(beatPlaying));
       });
 
-      const hasSample = Boolean(state.customSampleName);
+      const hasSample = Boolean(state.customSampleName || state.activeBreakId);
       if (els.audioSourceLabel) {
-        els.audioSourceLabel.textContent = hasSample
+        els.audioSourceLabel.textContent = state.activeBreakId
+          ? 'Teck-Zilla Built-In Break Loop'
+          : state.customSampleName
           ? 'Custom Break Sample Deck'
           : 'Web Audio Synth Drum Machine';
       }
@@ -711,7 +722,7 @@
         els.sampleControlsBar.classList.toggle('hidden', !hasSample);
       }
       if (els.sampleNameLabel && hasSample) {
-        els.sampleNameLabel.textContent = state.customSampleName;
+        els.sampleNameLabel.textContent = state.customSampleName || 'Loaded Break';
       }
     }
 

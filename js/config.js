@@ -85,6 +85,45 @@
     }
   };
 
+  const BUILT_IN_BREAKS = [
+    {
+      id: 'zilla1',
+      label: 'Zilla Break 1',
+      bpm: 117,
+      src: 'assets/audio/zilla1-break.mp3'
+    },
+    {
+      id: 'zilla2',
+      label: 'Zilla Break 2',
+      bpm: 120,
+      src: 'assets/audio/zilla2-break.mp3'
+    },
+    {
+      id: 'zilla3',
+      label: 'Zilla Break 3',
+      bpm: 119,
+      src: 'assets/audio/zilla3-break.mp3'
+    },
+    {
+      id: 'zilla4',
+      label: 'Zilla Break 4',
+      bpm: 120,
+      src: 'assets/audio/zilla4-break.mp3'
+    },
+    {
+      id: 'zilla5',
+      label: 'Zilla Break 5',
+      bpm: 117,
+      src: 'assets/audio/zilla5-break.mp3'
+    },
+    {
+      id: 'zilla6',
+      label: 'Zilla Break 6',
+      bpm: 120,
+      src: 'assets/audio/zilla6-break.mp3'
+    }
+  ];
+
   const VALID_MODES = ['solo', '1v1', '7tosmoke'];
   const ROUND_PRESETS = [30, 45, 60, 90];
   const REST_PRESETS = [10, 15, 20, 30];
@@ -127,6 +166,7 @@
     RING_CIRCUMFERENCE,
     EPS,
     BEAT_PATTERNS,
+    BUILT_IN_BREAKS,
     VALID_MODES,
     ROUND_PRESETS,
     REST_PRESETS,

@@ -8,6 +8,7 @@
   const {
     EPS,
     BEAT_PATTERNS,
+    BUILT_IN_BREAKS,
     VALID_MODES,
     REST_PRESETS,
     SWAP_PRESETS,
@@ -93,6 +94,11 @@
     const beatPattern = Object.prototype.hasOwnProperty.call(BEAT_PATTERNS, src.beatPattern)
       ? src.beatPattern
       : DEFAULTS.beatPattern;
+    const validBreakIds = (BUILT_IN_BREAKS || []).map((b) => b.id);
+    const activeBreakId =
+      typeof src.activeBreakId === 'string' && validBreakIds.includes(src.activeBreakId)
+        ? src.activeBreakId
+        : null;
     const sfxVolume = clampNumber(src.sfxVolume, 0, 1, DEFAULTS.sfxVolume);
     const beatVolume = clampNumber(src.beatVolume, 0, 1, DEFAULTS.beatVolume);
     const smokeClockLeft = Math.round(
@@ -114,6 +120,7 @@
       beatVolume,
       bpm,
       beatPattern,
+      activeBreakId,
       smokeDancers: sanitizeDancers(src.smokeDancers),
       smokeClockLeft,
       smokeBattlesDecided: Math.max(0, Math.round(Number(src.smokeBattlesDecided) || 0)),
@@ -154,6 +161,7 @@
       beatVolume: state.beatVolume,
       bpm: state.bpm,
       beatPattern: state.beatPattern,
+      activeBreakId: state.activeBreakId,
       smokeDancers: state.smokeDancers,
       smokeClockLeft: Math.ceil(state.smokeClockLeft),
       smokeBattlesDecided: state.smokeBattlesDecided,

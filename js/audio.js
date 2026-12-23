@@ -39,11 +39,16 @@
     let schedulerId = null;
     const visualTimeouts = new Set();
 
-    // Custom loaded break sample deck
+    // Custom / built-in break sample deck
+    const decodedBufferCache = new Map();
     let customBuffer = null;
     let customName = null;
     let customSource = null;
+    let fallbackAudioEl = null;
+    let fallbackAudioUrl = null;
+    let sampleNativeBpm = null;
     let samplePlaybackRate = DEFAULTS.sampleRate;
+    let loadGeneration = 0;
 
     // Tap tempo history
     let tapTimestamps = [];
@@ -94,6 +99,9 @@
       beatVolume = clamp(vol, 0, 1, DEFAULTS.beatVolume);
       if (beatGain && audioCtx) {
         beatGain.gain.setTargetAtTime(beatVolume, audioCtx.currentTime, 0.015);
+      }
+      if (fallbackAudioEl) {
+        fallbackAudioEl.volume = beatVolume;
       }
     }
 
@@ -216,7 +224,7 @@
     }
 
     // ---------------------------------------------------------
-    // Custom Break Sample Deck (MP3 / WAV / OGG loop)
+    // Custom & Built-In Break Sample Deck (MP3 / WAV / OGG)
     // ---------------------------------------------------------
     function stopCustomSource() {
       if (customSource) {
@@ -226,61 +234,198 @@
         } catch (_) {}
         customSource = null;
       }
+      if (fallbackAudioEl) {
+        try {
+          fallbackAudioEl.pause();
+          fallbackAudioEl.currentTime = 0;
+        } catch (_) {}
+      }
     }
 
     function startCustomSource(ctx) {
       stopCustomSource();
-      if (!customBuffer || !beatGain) return;
-      const src = ctx.createBufferSource();
-      src.buffer = customBuffer;
-      src.loop = true;
-      src.playbackRate.value = samplePlaybackRate;
-      src.connect(beatGain);
-      src.start(ctx.currentTime + 0.02);
-      customSource = src;
+      if (customBuffer && beatGain && ctx) {
+        const src = ctx.createBufferSource();
+        src.buffer = customBuffer;
+        src.loop = true;
+        src.playbackRate.value = samplePlaybackRate;
+        src.connect(beatGain);
+        src.start(ctx.currentTime + 0.02);
+        customSource = src;
+        return;
+      }
+      if (fallbackAudioUrl && typeof global.Audio === 'function') {
+        if (!fallbackAudioEl || fallbackAudioEl.src !== fallbackAudioUrl) {
+          fallbackAudioEl = new global.Audio(fallbackAudioUrl);
+        }
+        fallbackAudioEl.loop = true;
+        fallbackAudioEl.volume = beatVolume;
+        fallbackAudioEl.playbackRate = samplePlaybackRate;
+        fallbackAudioEl.currentTime = 0;
+        fallbackAudioEl.play().catch(() => {});
+      }
     }
 
-    async function loadSampleFromArrayBuffer(arrayBuffer, filename) {
+    function applyPlaybackRateLive() {
+      if (customSource && audioCtx) {
+        customSource.playbackRate.setTargetAtTime(samplePlaybackRate, audioCtx.currentTime, 0.02);
+      }
+      if (fallbackAudioEl) {
+        fallbackAudioEl.playbackRate = samplePlaybackRate;
+      }
+    }
+
+    async function loadSampleFromArrayBuffer(arrayBuffer, filename, nativeBpm = null) {
       const ctx = ensureContext();
       if (!ctx) throw new Error('Web Audio API is unavailable in this browser.');
 
+      const gen = ++loadGeneration;
       const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+      if (gen !== loadGeneration) {
+        return { name: customName, bpm, playbackRate: samplePlaybackRate, stale: true };
+      }
+
+      fallbackAudioUrl = null;
       customBuffer = decoded;
       customName = String(filename || 'Custom Break').slice(0, 48);
+      sampleNativeBpm = Number.isFinite(Number(nativeBpm)) ? Number(nativeBpm) : null;
+      samplePlaybackRate = 1.0;
+
+      if (sampleNativeBpm) {
+        bpm = Math.round(clamp(sampleNativeBpm, DEFAULTS.minBpm, DEFAULTS.maxBpm, DEFAULTS.bpm));
+      }
 
       if (beatPlaying) {
         startCustomSource(ctx);
       }
 
-      return { name: customName, durationSec: decoded.duration };
+      return {
+        name: customName,
+        durationSec: decoded.duration,
+        bpm,
+        playbackRate: samplePlaybackRate,
+        stale: false
+      };
+    }
+
+    async function loadSampleFromUrl(url, label, nativeBpm = null) {
+      const ctx = ensureContext();
+      const gen = ++loadGeneration;
+      const resolvedBpm = Number.isFinite(Number(nativeBpm))
+        ? Math.round(clamp(Number(nativeBpm), DEFAULTS.minBpm, DEFAULTS.maxBpm, DEFAULTS.bpm))
+        : null;
+
+      // Fast path: already decoded in memory
+      if (ctx && decodedBufferCache.has(url)) {
+        fallbackAudioUrl = null;
+        customBuffer = decodedBufferCache.get(url);
+        customName = String(label || 'Built-In Break').slice(0, 48);
+        sampleNativeBpm = resolvedBpm;
+        samplePlaybackRate = 1.0;
+        if (resolvedBpm) bpm = resolvedBpm;
+        if (beatPlaying) startCustomSource(ctx);
+        return {
+          name: customName,
+          durationSec: customBuffer.duration,
+          bpm,
+          playbackRate: samplePlaybackRate,
+          stale: false
+        };
+      }
+
+      // Preferred path: fetch + decodeAudioData (gapless Web Audio loop + offline SW cache)
+      if (ctx && typeof global.fetch === 'function') {
+        try {
+          const response = await global.fetch(url);
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const arrayBuffer = await response.arrayBuffer();
+          const decoded = await ctx.decodeAudioData(arrayBuffer);
+          decodedBufferCache.set(url, decoded);
+          if (gen !== loadGeneration) {
+            return { name: customName, bpm, playbackRate: samplePlaybackRate, stale: true };
+          }
+          fallbackAudioUrl = null;
+          customBuffer = decoded;
+          customName = String(label || 'Built-In Break').slice(0, 48);
+          sampleNativeBpm = resolvedBpm;
+          samplePlaybackRate = 1.0;
+          if (resolvedBpm) bpm = resolvedBpm;
+          if (beatPlaying) startCustomSource(ctx);
+          return {
+            name: customName,
+            durationSec: decoded.duration,
+            bpm,
+            playbackRate: samplePlaybackRate,
+            stale: false
+          };
+        } catch (_) {
+          // Fall through to HTML5 Audio element fallback (e.g. file:// CORS)
+        }
+      }
+
+      if (gen !== loadGeneration) {
+        return { name: customName, bpm, playbackRate: samplePlaybackRate, stale: true };
+      }
+
+      // Fallback path for local file:// launches
+      customBuffer = null;
+      fallbackAudioUrl = url;
+      customName = String(label || 'Built-In Break').slice(0, 48);
+      sampleNativeBpm = resolvedBpm;
+      samplePlaybackRate = 1.0;
+      if (resolvedBpm) bpm = resolvedBpm;
+      if (beatPlaying) startCustomSource(ctx);
+      return {
+        name: customName,
+        durationSec: 0,
+        bpm,
+        playbackRate: samplePlaybackRate,
+        stale: false
+      };
     }
 
     function clearCustomSample() {
+      loadGeneration++;
       stopCustomSource();
       customBuffer = null;
       customName = null;
+      fallbackAudioUrl = null;
+      sampleNativeBpm = null;
+      samplePlaybackRate = 1.0;
     }
 
     function setSamplePlaybackRate(rate) {
       samplePlaybackRate = clamp(rate, 0.75, 1.25, 1.0);
-      if (customSource && audioCtx) {
-        customSource.playbackRate.setTargetAtTime(samplePlaybackRate, audioCtx.currentTime, 0.02);
+      applyPlaybackRateLive();
+      if (sampleNativeBpm) {
+        bpm = Math.round(
+          clamp(sampleNativeBpm * samplePlaybackRate, DEFAULTS.minBpm, DEFAULTS.maxBpm, bpm)
+        );
       }
+      return { playbackRate: samplePlaybackRate, bpm };
     }
 
     function hasCustomSample() {
-      return Boolean(customBuffer);
+      return Boolean(customBuffer || fallbackAudioUrl);
     }
 
     function getCustomSampleName() {
       return customName;
     }
 
+    function getSamplePlaybackRate() {
+      return samplePlaybackRate;
+    }
+
+    function getSampleNativeBpm() {
+      return sampleNativeBpm;
+    }
+
     // ---------------------------------------------------------
     // Lookahead Breakbeat Scheduler
     // ---------------------------------------------------------
     function scheduleStep(ctx, stepIndex, time) {
-      if (!customBuffer) {
+      if (!hasCustomSample()) {
         const pattern = BEAT_PATTERNS[patternKey] || BEAT_PATTERNS.boombap;
         if (pattern.kick[stepIndex]) triggerKick(ctx, time);
         if (pattern.snare[stepIndex]) triggerSnare(ctx, time);
@@ -297,7 +442,8 @@
 
     function runScheduler() {
       if (!beatPlaying || !audioCtx) return;
-      const effectiveBpm = customBuffer ? bpm * samplePlaybackRate : bpm;
+      const effectiveBpm =
+        hasCustomSample() && !sampleNativeBpm ? bpm * samplePlaybackRate : bpm;
       const secondsPerEighth = 60 / effectiveBpm / 2;
 
       while (nextNoteTime < audioCtx.currentTime + SCHEDULE_AHEAD_SEC) {
@@ -310,18 +456,20 @@
     function startBeat() {
       if (beatPlaying) return true;
       const ctx = ensureContext();
-      if (!ctx) return false;
+      if (!ctx && !fallbackAudioUrl) return false;
 
       beatPlaying = true;
       currentStep = 0;
-      nextNoteTime = ctx.currentTime + 0.03;
+      nextNoteTime = ctx ? ctx.currentTime + 0.03 : 0;
 
-      if (customBuffer) {
+      if (hasCustomSample()) {
         startCustomSource(ctx);
       }
 
-      runScheduler();
-      schedulerId = setInterval(runScheduler, LOOKAHEAD_MS);
+      if (ctx) {
+        runScheduler();
+        schedulerId = setInterval(runScheduler, LOOKAHEAD_MS);
+      }
       return true;
     }
 
@@ -348,6 +496,11 @@
 
     function setBpm(nextBpm) {
       bpm = Math.round(clamp(nextBpm, DEFAULTS.minBpm, DEFAULTS.maxBpm, DEFAULTS.bpm));
+      if (hasCustomSample() && sampleNativeBpm) {
+        samplePlaybackRate = clamp(bpm / sampleNativeBpm, 0.75, 1.25, 1.0);
+        applyPlaybackRateLive();
+      }
+      return { bpm, playbackRate: samplePlaybackRate };
     }
 
     function setPattern(nextPattern) {
@@ -389,8 +542,8 @@
       const computedBpm = Math.round(
         clamp(60000 / avgMs, DEFAULTS.minBpm, DEFAULTS.maxBpm, bpm)
       );
-      bpm = computedBpm;
-      return { bpm: computedBpm, tapCount: tapTimestamps.length };
+      setBpm(computedBpm);
+      return { bpm: computedBpm, tapCount: tapTimestamps.length, playbackRate: samplePlaybackRate };
     }
 
     function isBeatPlaying() {
@@ -411,10 +564,13 @@
       setBeatVolume,
       recordTap,
       loadSampleFromArrayBuffer,
+      loadSampleFromUrl,
       clearCustomSample,
       setSamplePlaybackRate,
       hasCustomSample,
       getCustomSampleName,
+      getSamplePlaybackRate,
+      getSampleNativeBpm,
       isBeatPlaying
     };
   }
