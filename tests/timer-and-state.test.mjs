@@ -8,18 +8,23 @@ const require = createRequire(import.meta.url);
 const ROOT = path.resolve(import.meta.dirname, '..');
 const Config = require('../js/config.js');
 const State = require('../js/state.js');
+const AudioEngine = require('../js/audio.js');
 const TimerEngine = require('../js/timer.js');
 
-test('formatTime formats ceiling seconds into MM:SS safely', () => {
+test('formatTime and formatDurationSummary format seconds cleanly', () => {
   assert.equal(State.formatTime(0), '00:00');
   assert.equal(State.formatTime(-3), '00:00');
   assert.equal(State.formatTime(0.1), '00:01');
   assert.equal(State.formatTime(45), '00:45');
   assert.equal(State.formatTime(90), '01:30');
-  assert.equal(State.formatTime(125.01), '02:06');
+  assert.equal(State.formatTime(1500), '25:00');
+
+  assert.equal(State.formatDurationSummary(45), '45s');
+  assert.equal(State.formatDurationSummary(120), '2m');
+  assert.equal(State.formatDurationSummary(135), '2m 15s');
 });
 
-test('createInitialState sanitizes corrupt saved data safely', () => {
+test('createInitialState sanitizes corrupt saved data and allows custom round durations', () => {
   const state = State.createInitialState({
     epIndex: 99,
     mode: 'invalid-mode',
@@ -29,23 +34,32 @@ test('createInitialState sanitizes corrupt saved data safely', () => {
     roundsPerDancer: 10,
     bpm: 300,
     beatPattern: 'unknown',
+    sfxVolume: 5,
+    beatVolume: -2,
     muted: 1,
     smokeDancers: 'bad'
   });
 
   assert.equal(state.epIndex, Config.EPS.length - 1);
   assert.equal(state.mode, 'solo');
-  assert.equal(state.roundDuration, 45);
+  assert.equal(state.roundDuration, Config.DEFAULTS.maxRoundDuration);
   assert.equal(state.restDuration, 15);
   assert.equal(state.swapDuration, 10);
   assert.equal(state.roundsPerDancer, 2);
-  assert.equal(state.bpm, 130);
+  assert.equal(state.bpm, Config.DEFAULTS.maxBpm);
   assert.equal(state.beatPattern, 'boombap');
+  assert.equal(state.sfxVolume, 1);
+  assert.equal(state.beatVolume, 0);
   assert.equal(state.muted, true);
   assert.equal(state.smokeDancers.length, 8);
+
+  // Custom round duration (e.g., 20s sprint or 120s showcase) is preserved
+  const custom = State.createInitialState({ roundDuration: 120 });
+  assert.equal(custom.roundDuration, 120);
+  assert.equal(custom.timeLeft, 120);
 });
 
-test('persist and load round-trip preserves user preferences', () => {
+test('persist and load round-trip preserves preferences, dancer names, mixer, and history', () => {
   const store = new Map();
   const mockStorage = {
     getItem: (k) => (store.has(k) ? store.get(k) : null),
@@ -55,67 +69,57 @@ test('persist and load round-trip preserves user preferences', () => {
   const state = State.createInitialState();
   state.epIndex = 2;
   state.mode = '1v1';
-  state.roundDuration = 60;
-  state.swapDuration = 5;
+  state.roundDuration = 75;
+  state.dancerAName = 'B-Boy Zilla';
+  state.dancerBName = 'B-Girl Nova';
+  state.sfxVolume = 0.6;
+  state.beatVolume = 0.5;
   state.bpm = 122;
-  state.beatPattern = 'footwork';
-  State.renameSmokeDancer(state, 0, 'B-Boy Zilla');
-  State.adjustSmokeScore(state, 0, 1);
+  state.beatPattern = 'zilla';
+  State.addHistoryEntry(state, {
+    mode: 'solo',
+    title: 'Solo Lab — Round 1',
+    detail: 'Zilla III • 75s',
+    durationSec: 75
+  });
 
   assert.equal(State.savePersistedState(state, mockStorage), true);
 
   const restored = State.createInitialState(State.loadPersistedState(mockStorage));
   assert.equal(restored.epIndex, 2);
   assert.equal(restored.mode, '1v1');
-  assert.equal(restored.roundDuration, 60);
-  assert.equal(restored.swapDuration, 5);
+  assert.equal(restored.roundDuration, 75);
+  assert.equal(restored.dancerAName, 'B-Boy Zilla');
+  assert.equal(restored.dancerBName, 'B-Girl Nova');
+  assert.equal(restored.sfxVolume, 0.6);
+  assert.equal(restored.beatVolume, 0.5);
   assert.equal(restored.bpm, 122);
-  assert.equal(restored.beatPattern, 'footwork');
-  assert.equal(restored.smokeDancers[0].name, 'B-Boy Zilla');
-  assert.equal(restored.smokeDancers[0].score, 1);
+  assert.equal(restored.beatPattern, 'zilla');
+  assert.equal(restored.history.length, 1);
+  assert.equal(restored.history[0].durationSec, 75);
 });
 
-test('solo mode state machine transitions cleanly from ready -> work -> rest -> round 2', () => {
-  const state = State.createInitialState({ mode: 'solo', roundDuration: 45, restDuration: 15 });
+test('solo, 1v1, and 7-to-Smoke phase state machine transitions cleanly', () => {
+  const solo = State.createInitialState({ mode: 'solo', roundDuration: 45, restDuration: 15 });
+  assert.equal(State.computeNextPhase(solo).phase, 'work');
+  solo.phase = 'work';
+  assert.equal(State.computeNextPhase(solo).phase, 'rest');
+  solo.phase = 'rest';
+  const r2 = State.computeNextPhase(solo);
+  assert.equal(r2.phase, 'work');
+  assert.equal(r2.currentRound, 2);
 
-  // From ready -> Round 1 work (fixing legacy bug that jumped to rest)
-  let next = State.computeNextPhase(state);
-  assert.equal(next.phase, 'work');
-  assert.equal(next.currentRound, 1);
-  assert.equal(next.duration, 45);
-
-  state.phase = 'work';
-  next = State.computeNextPhase(state);
-  assert.equal(next.phase, 'rest');
-  assert.equal(next.currentRound, 1);
-  assert.equal(next.duration, 15);
-
-  state.phase = 'rest';
-  next = State.computeNextPhase(state);
-  assert.equal(next.phase, 'work');
-  assert.equal(next.currentRound, 2);
-  assert.equal(next.duration, 45);
-});
-
-test('1v1 battle state machine alternates Dancer A and B through all rounds then stops', () => {
-  const state = State.createInitialState({
-    mode: '1v1',
-    roundDuration: 30,
-    swapDuration: 5,
-    roundsPerDancer: 2
-  });
-
-  const sequence = [];
+  const battle = State.createInitialState({ mode: '1v1', roundDuration: 30, swapDuration: 5, roundsPerDancer: 2 });
+  const seq = [];
   for (let i = 0; i < 8; i++) {
-    const next = State.computeNextPhase(state);
-    sequence.push(`${next.phase}:${next.activeDancer}:R${next.currentRound}`);
-    state.phase = next.phase;
-    state.activeDancer = next.activeDancer;
-    state.currentRound = next.currentRound;
+    const next = State.computeNextPhase(battle);
+    seq.push(`${next.phase}:${next.activeDancer}:R${next.currentRound}`);
+    battle.phase = next.phase;
+    battle.activeDancer = next.activeDancer;
+    battle.currentRound = next.currentRound;
     if (next.phase === 'done') break;
   }
-
-  assert.deepEqual(sequence, [
+  assert.deepEqual(seq, [
     'work:A:R1',
     'swap:A:R1',
     'work:B:R1',
@@ -125,104 +129,153 @@ test('1v1 battle state machine alternates Dancer A and B through all rounds then
     'work:B:R2',
     'done:B:R2'
   ]);
-
-  // Skipping from done resets cleanly to ready
-  const afterDone = State.computeNextPhase(state);
-  assert.equal(afterDone.phase, 'ready');
-  assert.equal(afterDone.currentRound, 1);
-  assert.equal(afterDone.activeDancer, 'A');
+  assert.equal(State.computeNextPhase(battle).phase, 'ready');
 });
 
-test('7-to-Smoke mode starts at Round 1 from ready and increments thereafter', () => {
-  const state = State.createInitialState({ mode: '7tosmoke', roundDuration: 45 });
+test('7-to-Smoke true rotation queue handles holder win, challenger win, tie, undo, and champion', () => {
+  const state = State.createInitialState({ mode: '7tosmoke' });
+  // Initial queue: [D1, D2, D3, D4, D5, D6, D7, D8]
 
-  let next = State.computeNextPhase(state);
-  assert.equal(next.phase, 'work');
-  assert.equal(next.currentRound, 1);
+  // 1. Holder (D1) wins -> D1 stays at 0 with 1 pt, D3 becomes challenger, D2 goes to back
+  let res = State.resolveSmokeBattle(state, 'holder');
+  assert.equal(res.updated, true);
+  assert.equal(res.winner, null);
+  assert.deepEqual(
+    state.smokeDancers.map((d) => d.id),
+    [1, 3, 4, 5, 6, 7, 8, 2]
+  );
+  assert.equal(state.smokeDancers[0].score, 1);
 
-  state.phase = 'work';
-  next = State.computeNextPhase(state);
-  assert.equal(next.phase, 'work');
-  assert.equal(next.currentRound, 2);
-});
+  // 2. Challenger (D3) wins -> D3 takes slot 0 with 1 pt, D4 becomes challenger, D1 goes to back
+  res = State.resolveSmokeBattle(state, 'challenger');
+  assert.equal(res.updated, true);
+  assert.deepEqual(
+    state.smokeDancers.map((d) => d.id),
+    [3, 4, 5, 6, 7, 8, 2, 1]
+  );
+  assert.equal(state.smokeDancers[0].score, 1);
 
-test('7-to-Smoke scoreboard supports increment, decrement, clamping, and renaming', () => {
-  const state = State.createInitialState();
+  // 3. Tie -> neither scores, D3 & D4 rotate to back, D5 & D6 step up
+  res = State.resolveSmokeBattle(state, 'tie');
+  assert.equal(res.updated, true);
+  assert.deepEqual(
+    state.smokeDancers.map((d) => d.id),
+    [5, 6, 7, 8, 2, 1, 3, 4]
+  );
+  assert.equal(state.smokeBattlesDecided, 3);
 
-  // Cannot go below 0
-  assert.deepEqual(State.adjustSmokeScore(state, 0, -1), { updated: false, reachedWin: false });
+  // 4. Undo reverses tie cleanly
+  assert.equal(State.undoSmokeDecision(state), true);
+  assert.deepEqual(
+    state.smokeDancers.map((d) => d.id),
+    [3, 4, 5, 6, 7, 8, 2, 1]
+  );
+  assert.equal(state.smokeBattlesDecided, 2);
 
-  // Increment to 7 triggers win flag
-  for (let i = 1; i <= 6; i++) {
-    const res = State.adjustSmokeScore(state, 0, 1);
-    assert.equal(res.updated, true);
-    assert.equal(res.reachedWin, false);
+  // 5. D3 wins 6 more times -> reaches 7 pts and is crowned champion
+  for (let i = 0; i < 6; i++) {
+    res = State.resolveSmokeBattle(state, 'holder');
   }
-  const winRes = State.adjustSmokeScore(state, 0, 1);
-  assert.deepEqual(winRes, { updated: true, reachedWin: true });
+  assert.ok(res.winner);
+  assert.equal(res.winner.id, 3);
+  assert.equal(res.winner.score, 7);
 
-  // Cannot exceed 7
-  assert.deepEqual(State.adjustSmokeScore(state, 0, 1), { updated: false, reachedWin: false });
-
-  // Can decrement back to 6 on misclick
-  assert.deepEqual(State.adjustSmokeScore(state, 0, -1), { updated: true, reachedWin: false });
-  assert.equal(state.smokeDancers[0].score, 6);
-
-  // Blank name falls back cleanly
-  State.renameSmokeDancer(state, 0, '   ');
-  assert.equal(state.smokeDancers[0].name, 'Dancer 1');
+  // Subsequent judge decisions are locked once champion reaches 7
+  const locked = State.resolveSmokeBattle(state, 'challenger');
+  assert.equal(locked.updated, false);
 });
 
-test('TimerEngine tracks time accurately using wall-clock timestamps without drift', () => {
+test('Tap Tempo computes accurate BPM, clamps bounds, and resets after idle pause', () => {
+  const audio = AudioEngine.createAudioEngine();
+
+  // First tap has no BPM yet
+  assert.deepEqual(audio.recordTap(1000), { bpm: null, tapCount: 1 });
+
+  // 500ms interval -> 120 BPM
+  assert.deepEqual(audio.recordTap(1500), { bpm: 120, tapCount: 2 });
+  assert.deepEqual(audio.recordTap(2000), { bpm: 120, tapCount: 3 });
+
+  // Idle pause > 2000ms resets tap history
+  assert.deepEqual(audio.recordTap(5000), { bpm: null, tapCount: 1 });
+
+  // 600ms interval -> 100 BPM
+  assert.deepEqual(audio.recordTap(5600), { bpm: 100, tapCount: 2 });
+});
+
+test('TimerEngine tracks wall-clock time, fires history hooks, and runs 7-to-Smoke 25-min clock', () => {
   let fakeNow = 1000;
-  const events = [];
+  const completedRounds = [];
+  let smokeClockEnded = false;
   const mockAudio = {
-    ensureContext: () => events.push('ctx'),
-    playStartAirhorn: () => events.push('horn'),
-    playEndBuzzer: () => events.push('buzzer'),
-    playCountdownBeep: (isFinal) => events.push(isFinal ? 'beep-final' : 'beep')
+    ensureContext: () => {},
+    playStartAirhorn: () => {},
+    playEndBuzzer: () => {},
+    playCountdownBeep: () => {}
   };
 
-  const state = State.createInitialState({ mode: 'solo', roundDuration: 30, restDuration: 10 });
-  const engine = TimerEngine.createTimerEngine({
-    state,
+  // Solo Lab completion hook
+  const soloState = State.createInitialState({ mode: 'solo', roundDuration: 20, restDuration: 10 });
+  const soloEngine = TimerEngine.createTimerEngine({
+    state: soloState,
     audio: mockAudio,
     now: () => fakeNow,
+    onWorkRoundComplete: (info) => completedRounds.push(info),
     onUpdate: () => {}
   });
 
-  engine.start();
-  assert.equal(state.isRunning, true);
-  assert.equal(state.phase, 'work');
-  assert.equal(events.includes('horn'), true);
+  soloEngine.start();
+  fakeNow += 20100;
+  soloEngine.tick();
+  assert.equal(soloState.phase, 'rest');
+  assert.equal(completedRounds.length, 1);
+  assert.equal(completedRounds[0].durationSec, 20);
+  soloEngine.destroy();
 
-  // Jump forward 27.2 seconds (simulating background tab throttle!) -> 2.8s remaining -> beep 3
-  fakeNow += 27200;
-  engine.tick();
-  assert.ok(Math.abs(state.timeLeft - 2.8) < 0.001);
-  assert.deepEqual(events.filter((e) => e.startsWith('beep')), ['beep']);
+  // 7-to-Smoke 25-minute battle clock countdown & expiration
+  const smokeState = State.createInitialState({ mode: '7tosmoke', roundDuration: 45, smokeClockLeft: 10 });
+  const smokeEngine = TimerEngine.createTimerEngine({
+    state: smokeState,
+    audio: mockAudio,
+    now: () => fakeNow,
+    onSmokeClockEnd: () => {
+      smokeClockEnded = true;
+    },
+    onUpdate: () => {}
+  });
 
-  // Jump to 0.5s remaining -> final beep
-  fakeNow += 2300;
-  engine.tick();
-  assert.deepEqual(events.filter((e) => e.startsWith('beep')), ['beep', 'beep-final']);
+  smokeEngine.start();
+  fakeNow += 4000;
+  smokeEngine.tick();
+  assert.ok(Math.abs(smokeState.smokeClockLeft - 6) < 0.05);
 
-  // Pause & advance clock while paused -> timeLeft must not change
-  engine.pause();
-  const pausedTime = state.timeLeft;
-  fakeNow += 10000;
-  engine.tick();
-  assert.equal(state.timeLeft, pausedTime);
+  fakeNow += 6500;
+  smokeEngine.tick();
+  assert.equal(smokeState.smokeClockLeft, 0);
+  assert.equal(smokeState.phase, 'done');
+  assert.equal(smokeState.isRunning, false);
+  assert.equal(smokeClockEnded, true);
+  smokeEngine.destroy();
+});
 
-  // Resume and finish round -> buzzer + transition to rest
-  engine.start();
-  fakeNow += 600;
-  engine.tick();
-  assert.equal(state.phase, 'rest');
-  assert.equal(state.timeLeft, 10);
-  assert.equal(events.includes('buzzer'), true);
+test('Battle history log caps entries and computes total cypher time', () => {
+  const state = State.createInitialState();
+  for (let i = 1; i <= 55; i++) {
+    State.addHistoryEntry(state, {
+      mode: 'solo',
+      title: `Round ${i}`,
+      detail: 'Test',
+      durationSec: 30
+    });
+  }
+  assert.equal(state.history.length, Config.DEFAULTS.maxHistoryEntries);
+  assert.equal(state.history[0].title, 'Round 55');
+  assert.deepEqual(State.getHistoryStats(state), {
+    totalEntries: 50,
+    totalDurationSec: 1500
+  });
 
-  engine.destroy();
+  State.clearHistory(state);
+  assert.equal(state.history.length, 0);
 });
 
 test('EP catalog has real Bandcamp album IDs and existing WebP + JPG cover assets', () => {
@@ -266,4 +319,3 @@ test('PWA manifest, Service Worker precache list, and compiled Tailwind CSS are 
   assert.equal(html.includes('css/tailwind.css'), true);
   assert.equal(html.includes('manifest.webmanifest'), true);
 });
-

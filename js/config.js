@@ -60,22 +60,28 @@
 
   const BEAT_PATTERNS = {
     boombap: {
-      label: 'Classic Boom-Bap',
+      label: 'Boom-Bap',
       kick: [1, 0, 0, 1, 0, 0, 1, 0],
       snare: [0, 0, 1, 0, 0, 0, 1, 0],
       hat: [1, 1, 1, 1, 1, 1, 1, 1]
     },
     footwork: {
-      label: 'Footwork Pocket',
+      label: 'Footwork',
       kick: [1, 0, 1, 0, 0, 1, 0, 0],
       snare: [0, 0, 1, 0, 0, 0, 1, 0],
       hat: [1, 1, 1, 1, 1, 1, 1, 1]
     },
     apache: {
-      label: 'Cypher Bounce',
+      label: 'Bounce',
       kick: [1, 0, 0, 1, 0, 1, 0, 0],
       snare: [0, 0, 1, 0, 0, 0, 1, 1],
       hat: [1, 0, 1, 1, 1, 0, 1, 1]
+    },
+    zilla: {
+      label: 'Zilla Funk',
+      kick: [1, 0, 0, 1, 0, 1, 0, 1],
+      snare: [0, 0, 1, 0, 0, 0, 1, 0],
+      hat: [1, 1, 0, 1, 1, 1, 0, 1]
     }
   };
 
@@ -89,21 +95,32 @@
     epIndex: 0,
     mode: 'solo',
     roundDuration: 45,
+    minRoundDuration: 10,
+    maxRoundDuration: 300,
     restDuration: 15,
     swapDuration: 10,
     roundsPerDancer: 2,
+    dancerAName: 'Dancer A',
+    dancerBName: 'Dancer B',
     bpm: 110,
-    minBpm: 90,
-    maxBpm: 130,
+    minBpm: 80,
+    maxBpm: 145,
     beatPattern: 'boombap',
+    sfxVolume: 0.85,
+    beatVolume: 0.8,
+    sampleRate: 1.0,
     muted: false,
     targetSmokeScore: 7,
     smokeDancerCount: 8,
+    smokeClockDuration: 25 * 60, // 25-minute official 7-to-Smoke clock
+    maxSmokeUndo: 15,
+    maxHistoryEntries: 50,
     warningThresholdSec: 5,
     countdownBeepStartSec: 3
   };
 
-  const STORAGE_KEY = 'bboyzilla_cypher_timer_v2';
+  const STORAGE_KEY = 'bboyzilla_cypher_timer_v3';
+  const LEGACY_STORAGE_KEY = 'bboyzilla_cypher_timer_v2';
 
   const Config = {
     RING_RADIUS,
@@ -116,7 +133,8 @@
     SWAP_PRESETS,
     BATTLE_ROUNDS_PRESETS,
     DEFAULTS,
-    STORAGE_KEY
+    STORAGE_KEY,
+    LEGACY_STORAGE_KEY
   };
 
   global.BBoyZilla = global.BBoyZilla || {};

@@ -6,13 +6,17 @@ An installable, offline-ready breaking cypher and battle timer inspired by the *
 
 - **3 EP Visual Themes & Live Bandcamp Players** (`Zilla I`, `Zilla II`, `Zilla III`) with optimized WebP/JPG cover artwork, dynamic CSS theme tokens, contrast-tuned controls, and live embedded Bandcamp players (with graceful offline cover-art fallback).
 - **Installable Offline PWA**: Includes `manifest.webmanifest`, generated app icons (including Android maskable & Apple touch icons), an **Install App** prompt, an offline status badge, and a Service Worker (`sw.js`) that precaches the app shell, compiled CSS, JS, and cover art for zero-signal jams.
-- **3 Battle Modes**:
-  - **Solo Lab**: Alternating work and rest rounds with customizable round and rest durations.
-  - **1v1 Battle**: Alternating Dancer A / Dancer B rounds with configurable rounds per dancer and swap countdowns.
-  - **7-to-Smoke**: Continuous cypher timer paired with an editable 8-dancer scoreboard (`+` / `−` scoring, editable names, crown highlight at 7 points).
-- **Drift-Free Timer Engine**: Timestamp-based countdown (`performance.now()`) with automatic Screen Wake Lock while running.
-- **Built-In Web Audio Engine**: Synthesized start airhorn, countdown beeps, end buzzer, and a lookahead-scheduled breakbeat drum machine (`Boom-Bap`, `Footwork`, `Bounce`) from 90–130 BPM.
-- **Persistent Settings**: Automatically saves your theme, mode, durations, BPM, groove, mute state, and 7-to-Smoke scoreboard in `localStorage`.
+- **3 Battle Modes + Custom Durations**:
+  - **Solo Lab**: Alternating work and rest rounds with preset (`30s`, `45s`, `60s`, `90s`) or **custom round durations** (`10–300s`).
+  - **1v1 Battle**: Editable Dancer A & Dancer B names, live matchup spotlight, configurable rounds per dancer (`1–3`), and swap countdowns (`5s/10s/15s`).
+  - **7-to-Smoke True Rotation Queue**: Official **Champion/Holder vs Challenger** queue rotation (`Holder +1`, `Tie / Rotate Both`, `Challenger +1`, `Undo`), **25-minute overall battle clock**, up-next lineup preview, editable dancer names, and manual `−`/`+` overrides.
+- **Big-Screen / Projector "Cypher Display" Mode (`[F]`)**: Fullscreen high-contrast event view scaling up the countdown ring, phase banner, live matchup strip, and on-stage 7-to-Smoke judge buttons for TVs and projectors.
+- **Break Deck, Audio Mixer & Custom Sample Loader**:
+  - Independent **SFX Volume** and **Break Volume** sliders.
+  - **Tap Tempo** (`TAP`) button + 80–145 BPM lookahead-scheduled synth drum machine (`Boom-Bap`, `Footwork`, `Bounce`, `Zilla Funk`).
+  - **Custom Break Sample Loader**: Load any local MP3/WAV/OGG drum break directly from disk with seamless looping and speed/pitch control (`0.85x–1.15x`).
+- **Battle History Log**: Automatically records completed Solo Lab rounds, 1v1 Battles, and 7-to-Smoke champions/25:00 results with total cypher time stats and **JSON export**.
+- **Drift-Free Timer & Screen Wake Lock**: Timestamp-based countdown (`performance.now()`) with automatic Screen Wake Lock while running and sanitized `localStorage` persistence.
 
 ## Project Structure
 
@@ -25,16 +29,16 @@ An installable, offline-ready breaking cypher and battle timer inspired by the *
 ├── src/input.css                # Tailwind source entry
 ├── css/
 │   ├── tailwind.css             # Compiled, minified production Tailwind CSS
-│   └── styles.css               # Theme variables, active states, reduced-motion styles
+│   └── styles.css               # Theme variables, Cypher Display mode, reduced-motion styles
 ├── assets/
 │   ├── icons/                   # Generated PWA & Apple touch icons
 │   └── images/                  # Optimized WebP + JPG B-Boy Zilla I–III cover artwork
 ├── js/
-│   ├── config.js                # EP catalog (with Bandcamp album IDs), presets, beat patterns
-│   ├── state.js                 # State factory, validation, pure phase transitions, persistence
-│   ├── audio.js                 # Web Audio SFX + lookahead breakbeat scheduler
-│   ├── timer.js                 # Drift-free timer engine + Screen Wake Lock
-│   ├── ui.js                    # Safe DOM rendering, lazy Bandcamp embed, scoreboard UI
+│   ├── config.js                # EP catalog (Bandcamp album IDs), presets, beat patterns
+│   ├── state.js                 # State factory, rotation queue, history log, persistence
+│   ├── audio.js                 # Web Audio mixer, Tap Tempo, synth grooves, custom sample deck
+│   ├── timer.js                 # Drift-free timer engine, 25:00 battle clock & Wake Lock
+│   ├── ui.js                    # Safe DOM rendering, Cypher Display, queue & history UI
 │   ├── pwa.js                   # Service worker registration, install prompt & offline badge
 │   └── app.js                   # Event wiring & keyboard shortcuts
 ├── scripts/
@@ -60,4 +64,6 @@ An installable, offline-ready breaking cypher and battle timer inspired by the *
 | `N` | Skip to next phase |
 | `R` | Reset timer |
 | `M` | Mute / Unmute SFX |
-| `B` | Start / Stop Breakbeat loop |
+| `B` | Start / Stop Break Deck |
+| `F` | Toggle Big-Screen Cypher Display |
+| `Esc` | Exit Cypher Display |

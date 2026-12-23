@@ -1,7 +1,8 @@
 (function (global) {
   'use strict';
 
-  const { State, AudioEngine, TimerEngine, UI, PWA } = global.BBoyZilla;
+  const { Config, State, AudioEngine, TimerEngine, UI, PWA } = global.BBoyZilla;
+  const { EPS, DEFAULTS } = Config;
 
   function isEditableTarget(target) {
     if (!target) return false;
@@ -26,16 +27,60 @@
     });
     audio.setBpm(state.bpm);
     audio.setPattern(state.beatPattern);
-
-    const timer = TimerEngine.createTimerEngine({
-      state,
-      audio,
-      onUpdate: () => ui.renderTimer(state)
-    });
+    audio.setSfxVolume(state.sfxVolume);
+    audio.setBeatVolume(state.beatVolume);
 
     function persist() {
       State.savePersistedState(state);
     }
+
+    function logHistory(entry) {
+      State.addHistoryEntry(state, entry);
+      persist();
+      ui.renderHistory(state);
+    }
+
+    const timer = TimerEngine.createTimerEngine({
+      state,
+      audio,
+      onUpdate: () => ui.renderTimer(state),
+      onWorkRoundComplete(info) {
+        if (info.mode === 'solo') {
+          const ep = EPS[state.epIndex] || EPS[0];
+          logHistory({
+            mode: 'solo',
+            title: `Solo Lab — Round ${info.round}`,
+            detail: `${ep.short} vibe • ${info.durationSec}s work`,
+            durationSec: info.durationSec
+          });
+        }
+      },
+      onBattleComplete(info) {
+        logHistory({
+          mode: '1v1',
+          title: `${info.dancerAName} vs ${info.dancerBName}`,
+          detail: `1v1 Battle • ${info.roundsPerDancer} ${
+            info.roundsPerDancer === 1 ? 'rd' : 'rds'
+          } each`,
+          durationSec: info.totalDurationSec
+        });
+      },
+      onSmokeClockEnd() {
+        const { leader, tied, leaders } = State.getSmokeLeader(state);
+        const detail = !leader
+          ? '25:00 time up • No points scored'
+          : tied
+          ? `25:00 tie: ${leaders.map((d) => d.name).join(' / ')} (${leader.score} pts)`
+          : `25:00 winner: ${leader.name} (${leader.score} pts)`;
+        logHistory({
+          mode: '7tosmoke',
+          title: '7-to-Smoke — 25:00 Complete',
+          detail,
+          durationSec: DEFAULTS.smokeClockDuration
+        });
+        ui.renderSmokeBoard(state, smokeHandlers);
+      }
+    });
 
     const smokeHandlers = {
       onScore(idx, delta) {
@@ -44,6 +89,14 @@
         if (delta > 0) {
           audio.playCountdownBeep(result.reachedWin);
         }
+        if (result.reachedWin && result.dancer) {
+          logHistory({
+            mode: '7tosmoke',
+            title: `👑 ${result.dancer.name} — 7-to-Smoke Champion`,
+            detail: `Reached 7 pts after ${state.smokeBattlesDecided} battles`,
+            durationSec: Math.max(0, DEFAULTS.smokeClockDuration - Math.round(state.smokeClockLeft))
+          });
+        }
         persist();
         ui.renderSmokeBoard(state, smokeHandlers);
       },
@@ -51,9 +104,35 @@
         if (State.renameSmokeDancer(state, idx, value)) {
           persist();
           ui.renderSmokeBoard(state, smokeHandlers);
+          ui.renderTimer(state);
         }
       }
     };
+
+    function handleSmokeDecision(outcome) {
+      const res = State.resolveSmokeBattle(state, outcome);
+      if (!res.updated) return;
+
+      if (outcome === 'tie') {
+        audio.playCountdownBeep(false);
+      } else {
+        audio.playCountdownBeep(Boolean(res.winner));
+      }
+
+      if (res.winner) {
+        timer.pause();
+        logHistory({
+          mode: '7tosmoke',
+          title: `👑 ${res.winner.name} — 7-to-Smoke Champion`,
+          detail: `7 pts in ${state.smokeBattlesDecided} battles`,
+          durationSec: Math.max(0, DEFAULTS.smokeClockDuration - Math.round(state.smokeClockLeft))
+        });
+      }
+
+      persist();
+      ui.renderSmokeBoard(state, smokeHandlers);
+      ui.renderTimer(state);
+    }
 
     // EP theme selection
     els.epBtns.forEach((btn) => {
@@ -88,15 +167,63 @@
       });
     });
 
-    // Round duration presets
+    // Round duration presets + custom duration
+    function setRoundDuration(seconds) {
+      const clamped = Math.round(
+        Math.min(
+          DEFAULTS.maxRoundDuration,
+          Math.max(DEFAULTS.minRoundDuration, Number(seconds) || DEFAULTS.roundDuration)
+        )
+      );
+      state.roundDuration = clamped;
+      persist();
+      ui.renderSettingsPills(state);
+      timer.syncDurationIfIdle('work', state.roundDuration);
+    }
+
     els.durBtns.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.roundDuration = Number(btn.dataset.dur);
+      btn.addEventListener('click', () => setRoundDuration(Number(btn.dataset.dur)));
+    });
+
+    function applyCustomDuration() {
+      if (!els.customDurInput) return;
+      const val = Number(els.customDurInput.value);
+      if (!Number.isFinite(val) || val < DEFAULTS.minRoundDuration) return;
+      setRoundDuration(val);
+    }
+
+    if (els.applyCustomDurBtn) {
+      els.applyCustomDurBtn.addEventListener('click', applyCustomDuration);
+    }
+    if (els.customDurInput) {
+      els.customDurInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          applyCustomDuration();
+          els.customDurInput.blur();
+        }
+      });
+    }
+
+    // Editable 1v1 dancer names
+    if (els.dancerAInput) {
+      els.dancerAInput.addEventListener('change', (e) => {
+        const val = e.target.value.trim().slice(0, 24);
+        state.dancerAName = val || DEFAULTS.dancerAName;
         persist();
         ui.renderSettingsPills(state);
-        timer.syncDurationIfIdle('work', state.roundDuration);
+        ui.renderTimer(state);
       });
-    });
+    }
+    if (els.dancerBInput) {
+      els.dancerBInput.addEventListener('change', (e) => {
+        const val = e.target.value.trim().slice(0, 24);
+        state.dancerBName = val || DEFAULTS.dancerBName;
+        persist();
+        ui.renderSettingsPills(state);
+        ui.renderTimer(state);
+      });
+    }
 
     // Solo rest presets
     els.restBtns.forEach((btn) => {
@@ -133,6 +260,42 @@
     els.resetBtn.addEventListener('click', () => timer.reset());
     els.skipBtn.addEventListener('click', () => timer.skip());
 
+    // 7-to-Smoke rotation queue controls (side panel + big-screen stage buttons)
+    [els.smokeHolderWinBtn, els.displayHolderWinBtn].forEach((btn) => {
+      if (btn) btn.addEventListener('click', () => handleSmokeDecision('holder'));
+    });
+    [els.smokeTieBtn, els.displayTieBtn].forEach((btn) => {
+      if (btn) btn.addEventListener('click', () => handleSmokeDecision('tie'));
+    });
+    [els.smokeChallengerWinBtn, els.displayChallengerWinBtn].forEach((btn) => {
+      if (btn) btn.addEventListener('click', () => handleSmokeDecision('challenger'));
+    });
+
+    if (els.undoSmokeBtn) {
+      els.undoSmokeBtn.addEventListener('click', () => {
+        if (State.undoSmokeDecision(state)) {
+          persist();
+          ui.renderSmokeBoard(state, smokeHandlers);
+          ui.renderTimer(state);
+        }
+      });
+    }
+
+    if (els.resetSmokeClockBtn) {
+      els.resetSmokeClockBtn.addEventListener('click', () => {
+        timer.resetSmokeClock();
+        persist();
+        ui.renderSmokeBoard(state, smokeHandlers);
+      });
+    }
+
+    els.resetScoresBtn.addEventListener('click', () => {
+      State.resetSmokeSession(state);
+      persist();
+      ui.renderSmokeBoard(state, smokeHandlers);
+      ui.renderTimer(state);
+    });
+
     // Audio SFX mute toggle
     function toggleMute() {
       state.muted = !state.muted;
@@ -141,19 +304,15 @@
     }
     els.muteBtn.addEventListener('click', toggleMute);
 
-    // 7-to-Smoke reset scores
-    els.resetScoresBtn.addEventListener('click', () => {
-      State.resetSmokeScores(state);
-      persist();
-      ui.renderSmokeBoard(state, smokeHandlers);
-    });
-
-    // Breakbeat drum machine controls
+    // Breakbeat drum machine + Mixer + Tap Tempo + Custom Sample Deck
     function toggleBeat() {
       const playing = audio.toggleBeat();
       ui.renderAudioControls(state, playing);
     }
     els.beatToggleBtn.addEventListener('click', toggleBeat);
+    if (els.displayBeatBtn) {
+      els.displayBeatBtn.addEventListener('click', toggleBeat);
+    }
 
     els.bpmSlider.addEventListener('input', (e) => {
       state.bpm = Number(e.target.value);
@@ -162,17 +321,156 @@
     });
     els.bpmSlider.addEventListener('change', persist);
 
+    if (els.tapTempoBtn) {
+      els.tapTempoBtn.addEventListener('click', () => {
+        const res = audio.recordTap();
+        if (res && res.bpm !== null) {
+          state.bpm = res.bpm;
+          ui.renderSettingsPills(state);
+          persist();
+        }
+      });
+    }
+
+    if (els.sfxVolSlider) {
+      els.sfxVolSlider.addEventListener('input', (e) => {
+        state.sfxVolume = Number(e.target.value) / 100;
+        audio.setSfxVolume(state.sfxVolume);
+        ui.renderSettingsPills(state);
+      });
+      els.sfxVolSlider.addEventListener('change', persist);
+    }
+
+    if (els.beatVolSlider) {
+      els.beatVolSlider.addEventListener('input', (e) => {
+        state.beatVolume = Number(e.target.value) / 100;
+        audio.setBeatVolume(state.beatVolume);
+        ui.renderSettingsPills(state);
+      });
+      els.beatVolSlider.addEventListener('change', persist);
+    }
+
     els.beatPatternBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         state.beatPattern = btn.dataset.pattern;
         audio.setPattern(state.beatPattern);
+        if (audio.hasCustomSample()) {
+          audio.clearCustomSample();
+          state.customSampleName = null;
+          ui.renderAudioControls(state, audio.isBeatPlaying());
+        }
         persist();
         ui.renderSettingsPills(state);
       });
     });
 
+    if (els.loadSampleBtn && els.sampleFileInput) {
+      els.loadSampleBtn.addEventListener('click', () => els.sampleFileInput.click());
+      els.sampleFileInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const buf = await file.arrayBuffer();
+          const loaded = await audio.loadSampleFromArrayBuffer(buf, file.name);
+          state.customSampleName = loaded.name;
+          if (!audio.isBeatPlaying()) {
+            audio.startBeat();
+          }
+          ui.renderAudioControls(state, audio.isBeatPlaying());
+        } catch (_) {
+          if (els.audioSourceLabel) {
+            els.audioSourceLabel.textContent = 'Unsupported audio file — try MP3/WAV/OGG';
+          }
+        } finally {
+          e.target.value = '';
+        }
+      });
+    }
+
+    if (els.clearSampleBtn) {
+      els.clearSampleBtn.addEventListener('click', () => {
+        audio.clearCustomSample();
+        state.customSampleName = null;
+        ui.renderAudioControls(state, audio.isBeatPlaying());
+      });
+    }
+
+    if (els.sampleRateSlider) {
+      els.sampleRateSlider.addEventListener('input', (e) => {
+        const rate = Number(e.target.value) / 100;
+        audio.setSamplePlaybackRate(rate);
+        if (els.sampleRateValue) {
+          els.sampleRateValue.textContent = `${rate.toFixed(2)}x`;
+        }
+      });
+    }
+
+    // Big-Screen / Projector "Cypher Display" Mode
+    function setCypherDisplay(enabled) {
+      state.cypherDisplay = Boolean(enabled);
+      ui.renderCypherDisplay(state);
+
+      if (state.cypherDisplay) {
+        if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      } else if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    if (els.cypherDisplayBtn) {
+      els.cypherDisplayBtn.addEventListener('click', () => setCypherDisplay(!state.cypherDisplay));
+    }
+    if (els.exitCypherDisplayBtn) {
+      els.exitCypherDisplayBtn.addEventListener('click', () => setCypherDisplay(false));
+    }
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && state.cypherDisplay) {
+        state.cypherDisplay = false;
+        ui.renderCypherDisplay(state);
+      }
+    });
+
+    // Battle History Log Export & Clear
+    if (els.clearHistoryBtn) {
+      els.clearHistoryBtn.addEventListener('click', () => {
+        State.clearHistory(state);
+        persist();
+        ui.renderHistory(state);
+      });
+    }
+
+    if (els.exportHistoryBtn) {
+      els.exportHistoryBtn.addEventListener('click', () => {
+        const payload = JSON.stringify(
+          {
+            app: 'B-Boy Zilla Cypher & Battle Timer',
+            exportedAt: new Date().toISOString(),
+            stats: State.getHistoryStats(state),
+            history: state.history
+          },
+          null,
+          2
+        );
+        const blob = new Blob([payload], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `bboy-zilla-history-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      });
+    }
+
     // Keyboard shortcuts (ignore modifiers & editable inputs)
     global.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && state.cypherDisplay) {
+        setCypherDisplay(false);
+        return;
+      }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (isEditableTarget(e.target)) return;
 
@@ -187,6 +485,8 @@
         toggleMute();
       } else if (e.key.toLowerCase() === 'b') {
         toggleBeat();
+      } else if (e.key.toLowerCase() === 'f') {
+        setCypherDisplay(!state.cypherDisplay);
       }
     });
 
@@ -208,7 +508,9 @@
     ui.renderModeUI(state);
     ui.renderSettingsPills(state);
     ui.renderSmokeBoard(state, smokeHandlers);
+    ui.renderHistory(state);
     ui.renderAudioControls(state, audio.isBeatPlaying());
+    ui.renderCypherDisplay(state);
     ui.renderTimer(state);
   }
 

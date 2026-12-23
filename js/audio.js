@@ -9,6 +9,14 @@
 
   const LOOKAHEAD_MS = 25;
   const SCHEDULE_AHEAD_SEC = 0.1;
+  const TAP_RESET_MS = 2000;
+  const MAX_TAP_SAMPLES = 6;
+
+  function clamp(val, min, max, fallback) {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
 
   function createAudioEngine(options = {}) {
     const getMuted = typeof options.getMuted === 'function' ? options.getMuted : () => false;
@@ -16,8 +24,13 @@
 
     let audioCtx = null;
     let noiseBuffer = null;
+    let sfxGain = null;
+    let beatGain = null;
 
-    // Lookahead drum scheduler state
+    let sfxVolume = DEFAULTS.sfxVolume;
+    let beatVolume = DEFAULTS.beatVolume;
+
+    // Drum / sample playback state
     let beatPlaying = false;
     let bpm = DEFAULTS.bpm;
     let patternKey = DEFAULTS.beatPattern;
@@ -26,6 +39,15 @@
     let schedulerId = null;
     const visualTimeouts = new Set();
 
+    // Custom loaded break sample deck
+    let customBuffer = null;
+    let customName = null;
+    let customSource = null;
+    let samplePlaybackRate = DEFAULTS.sampleRate;
+
+    // Tap tempo history
+    let tapTimestamps = [];
+
     function ensureContext() {
       const AudioContextCtor = global.AudioContext || global.webkitAudioContext;
       if (!AudioContextCtor) return null;
@@ -33,6 +55,14 @@
       if (!audioCtx) {
         audioCtx = new AudioContextCtor();
         noiseBuffer = createNoiseBuffer(audioCtx);
+
+        sfxGain = audioCtx.createGain();
+        sfxGain.gain.value = sfxVolume;
+        sfxGain.connect(audioCtx.destination);
+
+        beatGain = audioCtx.createGain();
+        beatGain.gain.value = beatVolume;
+        beatGain.connect(audioCtx.destination);
       }
       if (audioCtx.state === 'suspended') {
         audioCtx.resume().catch(() => {});
@@ -51,29 +81,46 @@
     }
 
     // ---------------------------------------------------------
-    // Sound Effects (SFX)
+    // Volume Mixer Controls
+    // ---------------------------------------------------------
+    function setSfxVolume(vol) {
+      sfxVolume = clamp(vol, 0, 1, DEFAULTS.sfxVolume);
+      if (sfxGain && audioCtx) {
+        sfxGain.gain.setTargetAtTime(sfxVolume, audioCtx.currentTime, 0.015);
+      }
+    }
+
+    function setBeatVolume(vol) {
+      beatVolume = clamp(vol, 0, 1, DEFAULTS.beatVolume);
+      if (beatGain && audioCtx) {
+        beatGain.gain.setTargetAtTime(beatVolume, audioCtx.currentTime, 0.015);
+      }
+    }
+
+    // ---------------------------------------------------------
+    // Sound Effects (routed through sfxGain)
     // ---------------------------------------------------------
     function playCountdownBeep(isFinal = false) {
-      if (getMuted()) return;
+      if (getMuted() || sfxVolume <= 0) return;
       const ctx = ensureContext();
-      if (!ctx) return;
+      if (!ctx || !sfxGain) return;
 
       const now = ctx.currentTime;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(isFinal ? 1046.5 : 740, now);
-      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.setValueAtTime(0.22, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
-      osc.connect(gain).connect(ctx.destination);
+      osc.connect(gain).connect(sfxGain);
       osc.start(now);
       osc.stop(now + 0.15);
     }
 
     function playStartAirhorn() {
-      if (getMuted()) return;
+      if (getMuted() || sfxVolume <= 0) return;
       const ctx = ensureContext();
-      if (!ctx) return;
+      if (!ctx || !sfxGain) return;
 
       const now = ctx.currentTime;
       const freqs = [330, 415.3, 493.88, 659.25];
@@ -90,19 +137,19 @@
         filter.frequency.setValueAtTime(1100, now);
 
         gain.gain.setValueAtTime(0.001, now);
-        gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+        gain.gain.linearRampToValueAtTime(0.13, now + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
 
-        osc.connect(filter).connect(gain).connect(ctx.destination);
+        osc.connect(filter).connect(gain).connect(sfxGain);
         osc.start(now);
         osc.stop(now + 0.45);
       });
     }
 
     function playEndBuzzer() {
-      if (getMuted()) return;
+      if (getMuted() || sfxVolume <= 0) return;
       const ctx = ensureContext();
-      if (!ctx) return;
+      if (!ctx || !sfxGain) return;
 
       const now = ctx.currentTime;
       [110, 146.83].forEach((f) => {
@@ -111,25 +158,25 @@
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(f, now);
         osc.frequency.linearRampToValueAtTime(f * 0.88, now + 0.5);
-        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.setValueAtTime(0.19, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
-        osc.connect(gain).connect(ctx.destination);
+        osc.connect(gain).connect(sfxGain);
         osc.start(now);
         osc.stop(now + 0.56);
       });
     }
 
     // ---------------------------------------------------------
-    // Drum Synthesis (reuses cached white-noise AudioBuffer)
+    // Drum Synthesis (routed through beatGain)
     // ---------------------------------------------------------
     function triggerKick(ctx, time) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.frequency.setValueAtTime(150, time);
       osc.frequency.exponentialRampToValueAtTime(42, time + 0.12);
-      gain.gain.setValueAtTime(0.65, time);
+      gain.gain.setValueAtTime(0.75, time);
       gain.gain.exponentialRampToValueAtTime(0.001, time + 0.18);
-      osc.connect(gain).connect(ctx.destination);
+      osc.connect(gain).connect(beatGain);
       osc.start(time);
       osc.stop(time + 0.2);
     }
@@ -144,10 +191,10 @@
       filter.frequency.value = 950;
 
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.32, time);
+      gain.gain.setValueAtTime(0.38, time);
       gain.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
 
-      noise.connect(filter).connect(gain).connect(ctx.destination);
+      noise.connect(filter).connect(gain).connect(beatGain);
       noise.start(time, 0, 0.13);
     }
 
@@ -161,21 +208,84 @@
       filter.frequency.value = 6000;
 
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.09, time);
+      gain.gain.setValueAtTime(0.11, time);
       gain.gain.exponentialRampToValueAtTime(0.001, time + 0.04);
 
-      noise.connect(filter).connect(gain).connect(ctx.destination);
+      noise.connect(filter).connect(gain).connect(beatGain);
       noise.start(time, 0, 0.05);
+    }
+
+    // ---------------------------------------------------------
+    // Custom Break Sample Deck (MP3 / WAV / OGG loop)
+    // ---------------------------------------------------------
+    function stopCustomSource() {
+      if (customSource) {
+        try {
+          customSource.stop();
+          customSource.disconnect();
+        } catch (_) {}
+        customSource = null;
+      }
+    }
+
+    function startCustomSource(ctx) {
+      stopCustomSource();
+      if (!customBuffer || !beatGain) return;
+      const src = ctx.createBufferSource();
+      src.buffer = customBuffer;
+      src.loop = true;
+      src.playbackRate.value = samplePlaybackRate;
+      src.connect(beatGain);
+      src.start(ctx.currentTime + 0.02);
+      customSource = src;
+    }
+
+    async function loadSampleFromArrayBuffer(arrayBuffer, filename) {
+      const ctx = ensureContext();
+      if (!ctx) throw new Error('Web Audio API is unavailable in this browser.');
+
+      const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+      customBuffer = decoded;
+      customName = String(filename || 'Custom Break').slice(0, 48);
+
+      if (beatPlaying) {
+        startCustomSource(ctx);
+      }
+
+      return { name: customName, durationSec: decoded.duration };
+    }
+
+    function clearCustomSample() {
+      stopCustomSource();
+      customBuffer = null;
+      customName = null;
+    }
+
+    function setSamplePlaybackRate(rate) {
+      samplePlaybackRate = clamp(rate, 0.75, 1.25, 1.0);
+      if (customSource && audioCtx) {
+        customSource.playbackRate.setTargetAtTime(samplePlaybackRate, audioCtx.currentTime, 0.02);
+      }
+    }
+
+    function hasCustomSample() {
+      return Boolean(customBuffer);
+    }
+
+    function getCustomSampleName() {
+      return customName;
     }
 
     // ---------------------------------------------------------
     // Lookahead Breakbeat Scheduler
     // ---------------------------------------------------------
     function scheduleStep(ctx, stepIndex, time) {
-      const pattern = BEAT_PATTERNS[patternKey] || BEAT_PATTERNS.boombap;
-      if (pattern.kick[stepIndex]) triggerKick(ctx, time);
-      if (pattern.snare[stepIndex]) triggerSnare(ctx, time);
-      if (pattern.hat[stepIndex]) triggerHat(ctx, time);
+      if (!customBuffer) {
+        const pattern = BEAT_PATTERNS[patternKey] || BEAT_PATTERNS.boombap;
+        if (pattern.kick[stepIndex]) triggerKick(ctx, time);
+        if (pattern.snare[stepIndex]) triggerSnare(ctx, time);
+        if (pattern.hat[stepIndex]) triggerHat(ctx, time);
+      }
 
       const delayMs = Math.max(0, (time - ctx.currentTime) * 1000);
       const tid = setTimeout(() => {
@@ -187,7 +297,8 @@
 
     function runScheduler() {
       if (!beatPlaying || !audioCtx) return;
-      const secondsPerEighth = 60 / bpm / 2;
+      const effectiveBpm = customBuffer ? bpm * samplePlaybackRate : bpm;
+      const secondsPerEighth = 60 / effectiveBpm / 2;
 
       while (nextNoteTime < audioCtx.currentTime + SCHEDULE_AHEAD_SEC) {
         scheduleStep(audioCtx, currentStep, nextNoteTime);
@@ -204,6 +315,11 @@
       beatPlaying = true;
       currentStep = 0;
       nextNoteTime = ctx.currentTime + 0.03;
+
+      if (customBuffer) {
+        startCustomSource(ctx);
+      }
+
       runScheduler();
       schedulerId = setInterval(runScheduler, LOOKAHEAD_MS);
       return true;
@@ -211,6 +327,7 @@
 
     function stopBeat() {
       beatPlaying = false;
+      stopCustomSource();
       if (schedulerId !== null) {
         clearInterval(schedulerId);
         schedulerId = null;
@@ -230,13 +347,50 @@
     }
 
     function setBpm(nextBpm) {
-      bpm = Math.min(DEFAULTS.maxBpm, Math.max(DEFAULTS.minBpm, Number(nextBpm) || DEFAULTS.bpm));
+      bpm = Math.round(clamp(nextBpm, DEFAULTS.minBpm, DEFAULTS.maxBpm, DEFAULTS.bpm));
     }
 
     function setPattern(nextPattern) {
       if (Object.prototype.hasOwnProperty.call(BEAT_PATTERNS, nextPattern)) {
         patternKey = nextPattern;
       }
+    }
+
+    // ---------------------------------------------------------
+    // Tap Tempo Calculator
+    // ---------------------------------------------------------
+    function recordTap(nowMs) {
+      const ts = typeof nowMs === 'number'
+        ? nowMs
+        : typeof performance !== 'undefined'
+        ? performance.now()
+        : Date.now();
+
+      if (tapTimestamps.length > 0 && ts - tapTimestamps[tapTimestamps.length - 1] > TAP_RESET_MS) {
+        tapTimestamps = [];
+      }
+
+      tapTimestamps.push(ts);
+      if (tapTimestamps.length > MAX_TAP_SAMPLES) {
+        tapTimestamps.shift();
+      }
+
+      if (tapTimestamps.length < 2) {
+        return { bpm: null, tapCount: tapTimestamps.length };
+      }
+
+      let totalInterval = 0;
+      for (let i = 1; i < tapTimestamps.length; i++) {
+        totalInterval += tapTimestamps[i] - tapTimestamps[i - 1];
+      }
+      const avgMs = totalInterval / (tapTimestamps.length - 1);
+      if (avgMs <= 0) return { bpm: null, tapCount: tapTimestamps.length };
+
+      const computedBpm = Math.round(
+        clamp(60000 / avgMs, DEFAULTS.minBpm, DEFAULTS.maxBpm, bpm)
+      );
+      bpm = computedBpm;
+      return { bpm: computedBpm, tapCount: tapTimestamps.length };
     }
 
     function isBeatPlaying() {
@@ -253,6 +407,14 @@
       toggleBeat,
       setBpm,
       setPattern,
+      setSfxVolume,
+      setBeatVolume,
+      recordTap,
+      loadSampleFromArrayBuffer,
+      clearCustomSample,
+      setSamplePlaybackRate,
+      hasCustomSample,
+      getCustomSampleName,
       isBeatPlaying
     };
   }

@@ -8,10 +8,30 @@
     (global.BBoyZilla && global.BBoyZilla.State) ||
     (typeof require !== 'undefined' ? require('./state.js') : null);
 
-  const { EPS, RING_CIRCUMFERENCE, DEFAULTS } = Config;
-  const { formatTime } = State;
+  const { EPS, RING_CIRCUMFERENCE, ROUND_PRESETS, DEFAULTS } = Config;
+  const {
+    formatTime,
+    formatDurationSummary,
+    getSmokeChampion,
+    getSmokeLeader,
+    getHistoryStats
+  } = State;
 
   const BASE_TITLE = 'B-Boy Zilla — Cypher & Battle Timer';
+
+  const MODE_LABELS = {
+    solo: 'Solo Lab',
+    '1v1': '1v1 Battle',
+    '7tosmoke': '7-to-Smoke'
+  };
+
+  function formatTimestamp(ms) {
+    try {
+      return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    } catch (_) {
+      return '';
+    }
+  }
 
   function createUI(doc = document) {
     const els = {
@@ -30,6 +50,29 @@
       cardBandcampLink: doc.getElementById('cardBandcampLink'),
       installAppBtn: doc.getElementById('installAppBtn'),
       offlineBadge: doc.getElementById('offlineBadge'),
+      cypherDisplayBtn: doc.getElementById('cypherDisplayBtn'),
+      exitCypherDisplayBtn: doc.getElementById('exitCypherDisplayBtn'),
+      displayEpCover: doc.getElementById('displayEpCover'),
+      displayModeLabel: doc.getElementById('displayModeLabel'),
+      displayEpLabel: doc.getElementById('displayEpLabel'),
+      displayBeatBtn: doc.getElementById('displayBeatBtn'),
+      stageMatchupBar: doc.getElementById('stageMatchupBar'),
+      stageLeftSlot: doc.getElementById('stageLeftSlot'),
+      stageLeftRole: doc.getElementById('stageLeftRole'),
+      stageLeftName: doc.getElementById('stageLeftName'),
+      stageLeftScore: doc.getElementById('stageLeftScore'),
+      stageRightSlot: doc.getElementById('stageRightSlot'),
+      stageRightRole: doc.getElementById('stageRightRole'),
+      stageRightName: doc.getElementById('stageRightName'),
+      stageRightScore: doc.getElementById('stageRightScore'),
+      stageSmokeClock: doc.getElementById('stageSmokeClock'),
+      displaySmokeJudgeBar: doc.getElementById('displaySmokeJudgeBar'),
+      displayHolderWinBtn: doc.getElementById('displayHolderWinBtn'),
+      displayTieBtn: doc.getElementById('displayTieBtn'),
+      displayChallengerWinBtn: doc.getElementById('displayChallengerWinBtn'),
+      stageUpNextText: doc.getElementById('stageUpNextText'),
+      customDurInput: doc.getElementById('customDurInput'),
+      applyCustomDurBtn: doc.getElementById('applyCustomDurBtn'),
       epCoverWebp: doc.getElementById('epCoverWebp'),
       epCoverImg: doc.getElementById('epCoverImg'),
       epTitle: doc.getElementById('epTitle'),
@@ -44,14 +87,46 @@
       soloSettings: doc.getElementById('soloSettings'),
       battleSettings: doc.getElementById('battleSettings'),
       smokeSettings: doc.getElementById('smokeSettings'),
+      dancerAInput: doc.getElementById('dancerAInput'),
+      dancerBInput: doc.getElementById('dancerBInput'),
       restValueLabel: doc.getElementById('restValueLabel'),
       swapValueLabel: doc.getElementById('swapValueLabel'),
       roundsPerDancerLabel: doc.getElementById('roundsPerDancerLabel'),
-      smokeBoard: doc.getElementById('smokeBoard'),
+      smokeClockDisplay: doc.getElementById('smokeClockDisplay'),
+      resetSmokeClockBtn: doc.getElementById('resetSmokeClockBtn'),
+      undoSmokeBtn: doc.getElementById('undoSmokeBtn'),
       resetScoresBtn: doc.getElementById('resetScoresBtn'),
+      smokeWinnerBanner: doc.getElementById('smokeWinnerBanner'),
+      smokeHolderName: doc.getElementById('smokeHolderName'),
+      smokeHolderScore: doc.getElementById('smokeHolderScore'),
+      smokeChallengerName: doc.getElementById('smokeChallengerName'),
+      smokeChallengerScore: doc.getElementById('smokeChallengerScore'),
+      smokeHolderWinBtn: doc.getElementById('smokeHolderWinBtn'),
+      smokeTieBtn: doc.getElementById('smokeTieBtn'),
+      smokeChallengerWinBtn: doc.getElementById('smokeChallengerWinBtn'),
+      smokeBattlesCount: doc.getElementById('smokeBattlesCount'),
+      smokeBoard: doc.getElementById('smokeBoard'),
+      audioSourceLabel: doc.getElementById('audioSourceLabel'),
       beatToggleBtn: doc.getElementById('beatToggleBtn'),
       bpmSlider: doc.getElementById('bpmSlider'),
       bpmValue: doc.getElementById('bpmValue'),
+      tapTempoBtn: doc.getElementById('tapTempoBtn'),
+      sfxVolSlider: doc.getElementById('sfxVolSlider'),
+      sfxVolValue: doc.getElementById('sfxVolValue'),
+      beatVolSlider: doc.getElementById('beatVolSlider'),
+      beatVolValue: doc.getElementById('beatVolValue'),
+      sampleFileInput: doc.getElementById('sampleFileInput'),
+      loadSampleBtn: doc.getElementById('loadSampleBtn'),
+      clearSampleBtn: doc.getElementById('clearSampleBtn'),
+      sampleControlsBar: doc.getElementById('sampleControlsBar'),
+      sampleNameLabel: doc.getElementById('sampleNameLabel'),
+      sampleRateValue: doc.getElementById('sampleRateValue'),
+      sampleRateSlider: doc.getElementById('sampleRateSlider'),
+      historyCountLabel: doc.getElementById('historyCountLabel'),
+      historyTotalTimeLabel: doc.getElementById('historyTotalTimeLabel'),
+      exportHistoryBtn: doc.getElementById('exportHistoryBtn'),
+      clearHistoryBtn: doc.getElementById('clearHistoryBtn'),
+      historyList: doc.getElementById('historyList'),
       epBtns: doc.querySelectorAll('.ep-btn'),
       modeBtns: doc.querySelectorAll('.mode-btn'),
       durBtns: doc.querySelectorAll('.dur-btn'),
@@ -65,7 +140,7 @@
     let lastRenderedEmbedKey = null;
 
     function clearElement(node) {
-      while (node.firstChild) {
+      while (node && node.firstChild) {
         node.removeChild(node.firstChild);
       }
     }
@@ -149,7 +224,9 @@
       const badge = doc.createElement('span');
       badge.className =
         'absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-3 py-1 rounded-full border border-white/20 bg-black/80 text-[10px] font-mono-timer text-zinc-200 backdrop-blur-sm';
-      badge.textContent = isOnline ? 'Standard Embed Layout (350 × 470)' : 'Offline • Built-In Break Loop Ready';
+      badge.textContent = isOnline
+        ? 'Standard Embed Layout (350 × 470)'
+        : 'Offline • Built-In Break Deck Ready';
 
       artFrame.appendChild(picture);
       artFrame.appendChild(badge);
@@ -158,7 +235,7 @@
       caption.className = 'text-[11px] font-mono-timer text-zinc-400';
       caption.textContent = isOnline
         ? `Ready for ${ep.name} live Bandcamp player.`
-        : `You are offline. Use the Quick Break Loop while away from Wi-Fi, or reconnect to stream ${ep.name}.`;
+        : `You are offline. Use the Break Deck or load a local MP3/WAV break while offline.`;
 
       const cta = doc.createElement('a');
       cta.href = ep.url;
@@ -191,7 +268,6 @@
       els.toggleEmbedBtn.textContent = state.embedOpen ? 'Hide Player ▴' : 'Show Player ▾';
       els.toggleEmbedBtn.setAttribute('aria-expanded', String(state.embedOpen));
 
-      // Lazy-render embed only when visible
       if (state.streamCardOpen && state.embedOpen) {
         renderBandcampEmbed(ep);
       }
@@ -217,6 +293,13 @@
       if (els.epCoverImg) {
         els.epCoverImg.src = ep.cover;
         els.epCoverImg.alt = ep.coverAlt;
+      }
+
+      if (els.displayEpCover) {
+        els.displayEpCover.src = ep.cover;
+      }
+      if (els.displayEpLabel) {
+        els.displayEpLabel.textContent = `${ep.short} • ${ep.vibe} // Teck-Zilla`;
       }
 
       els.epBtns.forEach((btn, idx) => {
@@ -246,17 +329,118 @@
       const titles = {
         solo: 'Solo Lab Settings',
         '1v1': '1v1 Battle Settings',
-        '7tosmoke': '7-to-Smoke Scoreboard'
+        '7tosmoke': '7-to-Smoke Queue'
       };
       els.modeSettingsTitle.textContent = titles[state.mode] || 'Settings';
+
+      if (els.displayModeLabel) {
+        els.displayModeLabel.textContent = MODE_LABELS[state.mode] || 'Cypher';
+      }
+
+      renderStageMatchup(state);
+    }
+
+    function renderCypherDisplay(state) {
+      doc.body.classList.toggle('cypher-display', Boolean(state.cypherDisplay));
+      if (els.cypherDisplayBtn) {
+        els.cypherDisplayBtn.setAttribute('aria-pressed', String(Boolean(state.cypherDisplay)));
+      }
+      renderStageMatchup(state);
+    }
+
+    function renderStageMatchup(state) {
+      if (!els.stageMatchupBar) return;
+
+      if (state.mode === 'solo') {
+        els.stageMatchupBar.classList.add('hidden');
+        els.stageMatchupBar.classList.remove('flex');
+        return;
+      }
+
+      els.stageMatchupBar.classList.remove('hidden');
+      els.stageMatchupBar.classList.add('flex');
+
+      if (state.mode === '1v1') {
+        els.stageLeftRole.textContent = 'Dancer A';
+        els.stageLeftRole.className = 'text-[10px] font-mono-timer uppercase tracking-widest dancer-a-text';
+        els.stageLeftName.textContent = state.dancerAName;
+        els.stageLeftScore.classList.add('hidden');
+
+        els.stageRightRole.textContent = 'Dancer B';
+        els.stageRightRole.className = 'text-[10px] font-mono-timer uppercase tracking-widest dancer-b-text';
+        els.stageRightName.textContent = state.dancerBName;
+        els.stageRightScore.classList.add('hidden');
+
+        els.stageLeftSlot.dataset.active =
+          state.phase === 'work' && state.activeDancer === 'A' ? 'a' : 'none';
+        els.stageRightSlot.dataset.active =
+          state.phase === 'work' && state.activeDancer === 'B' ? 'b' : 'none';
+
+        els.stageSmokeClock.classList.add('hidden');
+        els.displaySmokeJudgeBar.classList.add('hidden');
+        els.displaySmokeJudgeBar.classList.remove('flex');
+        els.stageUpNextText.classList.add('hidden');
+        return;
+      }
+
+      // 7-to-Smoke live matchup strip
+      const holder = state.smokeDancers[0];
+      const challenger = state.smokeDancers[1];
+      const upNext = state.smokeDancers.slice(2, 5).map((d) => d.name);
+      const champion = getSmokeChampion(state);
+
+      if (holder && challenger) {
+        els.stageLeftRole.textContent = 'Champion / Holder';
+        els.stageLeftRole.className = 'text-[10px] font-mono-timer uppercase tracking-widest accent-text';
+        els.stageLeftName.textContent = holder.name;
+        els.stageLeftScore.textContent = `${holder.score}/${DEFAULTS.targetSmokeScore}`;
+        els.stageLeftScore.classList.remove('hidden');
+
+        els.stageRightRole.textContent = 'Challenger';
+        els.stageRightRole.className = 'text-[10px] font-mono-timer uppercase tracking-widest text-cyan-400';
+        els.stageRightName.textContent = challenger.name;
+        els.stageRightScore.textContent = `${challenger.score}/${DEFAULTS.targetSmokeScore}`;
+        els.stageRightScore.classList.remove('hidden');
+
+        els.stageLeftSlot.dataset.active = 'accent';
+        els.stageRightSlot.dataset.active = 'b';
+      }
+
+      els.stageSmokeClock.textContent = formatTime(state.smokeClockLeft);
+      els.stageSmokeClock.classList.remove('hidden');
+
+      const showStageJudge = Boolean(state.cypherDisplay) && !champion;
+      els.displaySmokeJudgeBar.classList.toggle('hidden', !showStageJudge);
+      els.displaySmokeJudgeBar.classList.toggle('flex', showStageJudge);
+
+      if (upNext.length > 0) {
+        els.stageUpNextText.textContent = `Up Next: ${upNext.join('  →  ')}`;
+        els.stageUpNextText.classList.remove('hidden');
+      } else {
+        els.stageUpNextText.classList.add('hidden');
+      }
     }
 
     function renderSettingsPills(state) {
+      const isPreset = ROUND_PRESETS.includes(state.roundDuration);
       els.durBtns.forEach((btn) => {
         const active = Number(btn.dataset.dur) === state.roundDuration;
         btn.dataset.active = String(active);
         btn.setAttribute('aria-pressed', String(active));
       });
+
+      if (els.customDurInput) {
+        els.customDurInput.value = isPreset ? '' : String(state.roundDuration);
+        els.customDurInput.placeholder = `${state.roundDuration}s`;
+        els.customDurInput.classList.toggle('accent-border', !isPreset);
+      }
+
+      if (els.dancerAInput && doc.activeElement !== els.dancerAInput) {
+        els.dancerAInput.value = state.dancerAName;
+      }
+      if (els.dancerBInput && doc.activeElement !== els.dancerBInput) {
+        els.dancerBInput.value = state.dancerBName;
+      }
 
       els.restBtns.forEach((btn) => {
         const active = Number(btn.dataset.rest) === state.restDuration;
@@ -289,50 +473,127 @@
 
       els.bpmSlider.value = String(state.bpm);
       els.bpmValue.textContent = `${state.bpm} BPM`;
+
+      if (els.sfxVolSlider) {
+        const pct = Math.round(state.sfxVolume * 100);
+        els.sfxVolSlider.value = String(pct);
+        els.sfxVolValue.textContent = `${pct}%`;
+      }
+      if (els.beatVolSlider) {
+        const pct = Math.round(state.beatVolume * 100);
+        els.beatVolSlider.value = String(pct);
+        els.beatVolValue.textContent = `${pct}%`;
+      }
     }
 
     function renderSmokeBoard(state, handlers) {
+      if (els.smokeClockDisplay) {
+        els.smokeClockDisplay.textContent = formatTime(state.smokeClockLeft);
+      }
+
+      const holder = state.smokeDancers[0];
+      const challenger = state.smokeDancers[1];
+      const champ = getSmokeChampion(state);
+      const clockExpired = state.smokeClockLeft <= 0;
+
+      if (holder && challenger) {
+        els.smokeHolderName.textContent = holder.name;
+        els.smokeHolderScore.textContent = `${holder.score} / ${DEFAULTS.targetSmokeScore}`;
+        els.smokeChallengerName.textContent = challenger.name;
+        els.smokeChallengerScore.textContent = `${challenger.score} / ${DEFAULTS.targetSmokeScore}`;
+      }
+
+      const disableJudge = Boolean(champ) || clockExpired;
+      [els.smokeHolderWinBtn, els.smokeTieBtn, els.smokeChallengerWinBtn].forEach((btn) => {
+        if (btn) btn.disabled = disableJudge;
+      });
+
+      if (els.undoSmokeBtn) {
+        els.undoSmokeBtn.disabled = !state.smokeUndoStack || state.smokeUndoStack.length === 0;
+      }
+
+      if (els.smokeBattlesCount) {
+        els.smokeBattlesCount.textContent = `${state.smokeBattlesDecided} ${
+          state.smokeBattlesDecided === 1 ? 'battle' : 'battles'
+        }`;
+      }
+
+      if (els.smokeWinnerBanner) {
+        if (champ) {
+          els.smokeWinnerBanner.textContent = `👑 ${champ.winner.name} wins 7-to-Smoke (7 pts)!`;
+          els.smokeWinnerBanner.classList.remove('hidden');
+        } else if (clockExpired) {
+          const { leader, tied, leaders } = getSmokeLeader(state);
+          if (!leader) {
+            els.smokeWinnerBanner.textContent = '25:00 TIME UP — No points scored.';
+          } else if (tied) {
+            els.smokeWinnerBanner.textContent = `25:00 TIEBREAKER: ${leaders
+              .map((d) => d.name)
+              .join(' vs ')} (${leader.score} pts)`;
+          } else {
+            els.smokeWinnerBanner.textContent = `👑 25:00 WINNER: ${leader.name} (${leader.score} pts)!`;
+          }
+          els.smokeWinnerBanner.classList.remove('hidden');
+        } else {
+          els.smokeWinnerBanner.classList.add('hidden');
+        }
+      }
+
       clearElement(els.smokeBoard);
 
       state.smokeDancers.forEach((dancer, idx) => {
         const isWinner = dancer.score >= DEFAULTS.targetSmokeScore;
+        const roleLabel = idx === 0 ? 'CHAMP' : idx === 1 ? 'CHAL' : `#${idx + 1}`;
+        const roleClass =
+          idx === 0
+            ? 'accent-bg font-bold'
+            : idx === 1
+            ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-400/50'
+            : 'bg-white/5 text-zinc-400 border border-white/10';
 
         const row = doc.createElement('div');
-        row.className = `flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border transition-all ${
+        row.className = `flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-xl border transition-all ${
           isWinner
             ? 'border-amber-400 bg-amber-500/20 text-amber-200'
+            : idx === 0
+            ? 'accent-border bg-white/5 text-white'
+            : idx === 1
+            ? 'border-cyan-500/40 bg-cyan-500/5 text-white'
             : 'border-white/10 bg-black/30 hover:border-white/25 text-white'
         }`;
 
-        // Left: editable dancer name + crown when winner
-        const nameWrap = doc.createElement('div');
-        nameWrap.className = 'flex items-center gap-1.5 min-w-0 flex-1';
+        const left = doc.createElement('div');
+        left.className = 'flex items-center gap-1.5 min-w-0 flex-1';
+
+        const badge = doc.createElement('span');
+        badge.className = `px-1.5 py-0.5 rounded text-[9px] font-mono-timer uppercase tracking-wider shrink-0 ${roleClass}`;
+        badge.textContent = roleLabel;
 
         const nameInput = doc.createElement('input');
         nameInput.type = 'text';
         nameInput.value = dancer.name;
         nameInput.maxLength = 24;
-        nameInput.setAttribute('aria-label', `Dancer ${idx + 1} name`);
+        nameInput.setAttribute('aria-label', `${roleLabel} dancer name`);
         nameInput.className =
-          'w-full min-w-0 bg-transparent text-xs font-mono-timer uppercase tracking-wider focus:bg-black/50 rounded px-1.5 py-0.5 text-inherit';
+          'w-full min-w-0 bg-transparent text-xs font-mono-timer uppercase tracking-wider focus:bg-black/50 rounded px-1 py-0.5 text-inherit';
         nameInput.addEventListener('change', (e) => handlers.onRename(idx, e.target.value));
         nameInput.addEventListener('keydown', (e) => {
           if (e.key === 'Enter') e.target.blur();
         });
 
-        nameWrap.appendChild(nameInput);
+        left.appendChild(badge);
+        left.appendChild(nameInput);
 
         if (isWinner) {
           const crown = doc.createElement('span');
           crown.textContent = '👑';
           crown.title = '7-to-Smoke Champion';
           crown.className = 'shrink-0 text-sm';
-          nameWrap.appendChild(crown);
+          left.appendChild(crown);
         }
 
-        // Right: - / score / + controls
         const controls = doc.createElement('div');
-        controls.className = 'flex items-center gap-1.5 shrink-0';
+        controls.className = 'flex items-center gap-1 shrink-0';
 
         const decBtn = doc.createElement('button');
         decBtn.type = 'button';
@@ -340,14 +601,14 @@
         decBtn.disabled = dancer.score <= 0;
         decBtn.setAttribute('aria-label', `Remove point from ${dancer.name}`);
         decBtn.className =
-          'arcade-btn w-7 h-7 rounded-lg border border-white/15 bg-black/40 hover:border-white/35 text-xs font-mono-timer font-bold disabled:opacity-30 disabled:cursor-not-allowed';
+          'arcade-btn w-6 h-6 rounded-md border border-white/15 bg-black/40 hover:border-white/35 text-xs font-mono-timer font-bold disabled:opacity-30 disabled:cursor-not-allowed';
         decBtn.addEventListener('click', () => handlers.onScore(idx, -1));
 
         const scoreLabel = doc.createElement('span');
-        scoreLabel.className = `font-display text-2xl leading-none w-11 text-center ${
+        scoreLabel.className = `font-display text-xl leading-none w-9 text-center ${
           isWinner ? 'text-amber-300' : 'accent-text'
         }`;
-        scoreLabel.textContent = `${dancer.score} / ${DEFAULTS.targetSmokeScore}`;
+        scoreLabel.textContent = `${dancer.score}/${DEFAULTS.targetSmokeScore}`;
 
         const incBtn = doc.createElement('button');
         incBtn.type = 'button';
@@ -355,16 +616,72 @@
         incBtn.disabled = isWinner;
         incBtn.setAttribute('aria-label', `Add point to ${dancer.name}`);
         incBtn.className =
-          'arcade-btn w-7 h-7 rounded-lg border accent-border bg-black/40 hover:bg-white/10 accent-text text-xs font-mono-timer font-bold disabled:opacity-30 disabled:cursor-not-allowed';
+          'arcade-btn w-6 h-6 rounded-md border accent-border bg-black/40 hover:bg-white/10 accent-text text-xs font-mono-timer font-bold disabled:opacity-30 disabled:cursor-not-allowed';
         incBtn.addEventListener('click', () => handlers.onScore(idx, 1));
 
         controls.appendChild(decBtn);
         controls.appendChild(scoreLabel);
         controls.appendChild(incBtn);
 
-        row.appendChild(nameWrap);
+        row.appendChild(left);
         row.appendChild(controls);
         els.smokeBoard.appendChild(row);
+      });
+
+      renderStageMatchup(state);
+    }
+
+    function renderHistory(state) {
+      if (!els.historyList) return;
+      const stats = getHistoryStats(state);
+      els.historyCountLabel.textContent = `${stats.totalEntries} logged`;
+      els.historyTotalTimeLabel.textContent = formatDurationSummary(stats.totalDurationSec);
+
+      clearElement(els.historyList);
+
+      if (state.history.length === 0) {
+        const empty = doc.createElement('p');
+        empty.className = 'text-[11px] font-mono-timer text-zinc-500 text-center py-3';
+        empty.textContent = 'Completed lab rounds, 1v1 battles, and 7-to-Smoke results will log here.';
+        els.historyList.appendChild(empty);
+        return;
+      }
+
+      state.history.forEach((item) => {
+        const card = doc.createElement('div');
+        card.className = 'rounded-xl bg-black/35 border border-white/10 px-2.5 py-2 space-y-0.5';
+
+        const topRow = doc.createElement('div');
+        topRow.className = 'flex items-center justify-between gap-2';
+
+        const title = doc.createElement('span');
+        title.className = 'text-xs font-mono-timer font-bold text-white truncate';
+        title.textContent = item.title;
+
+        const time = doc.createElement('span');
+        time.className = 'text-[10px] font-mono-timer text-zinc-500 shrink-0';
+        time.textContent = formatTimestamp(item.timestamp);
+
+        topRow.appendChild(title);
+        topRow.appendChild(time);
+
+        const bottomRow = doc.createElement('div');
+        bottomRow.className = 'flex items-center justify-between gap-2 text-[10px] font-mono-timer';
+
+        const detail = doc.createElement('span');
+        detail.className = 'text-zinc-400 truncate';
+        detail.textContent = item.detail;
+
+        const dur = doc.createElement('span');
+        dur.className = 'accent-text shrink-0';
+        dur.textContent = item.durationSec > 0 ? formatDurationSummary(item.durationSec) : MODE_LABELS[item.mode] || '';
+
+        bottomRow.appendChild(detail);
+        bottomRow.appendChild(dur);
+
+        card.appendChild(topRow);
+        card.appendChild(bottomRow);
+        els.historyList.appendChild(card);
       });
     }
 
@@ -373,9 +690,29 @@
       els.muteLabel.textContent = state.muted ? 'SFX MUTED' : 'SFX ON';
       els.muteBtn.setAttribute('aria-pressed', String(state.muted));
 
-      els.beatToggleBtn.textContent = beatPlaying ? 'Stop Beat' : 'Play Beat';
-      els.beatToggleBtn.dataset.active = String(beatPlaying);
-      els.beatToggleBtn.setAttribute('aria-pressed', String(beatPlaying));
+      const beatText = beatPlaying ? 'Stop Beat' : 'Play Beat';
+      [els.beatToggleBtn, els.displayBeatBtn].forEach((btn) => {
+        if (!btn) return;
+        btn.textContent = beatText;
+        btn.dataset.active = String(beatPlaying);
+        btn.setAttribute('aria-pressed', String(beatPlaying));
+      });
+
+      const hasSample = Boolean(state.customSampleName);
+      if (els.audioSourceLabel) {
+        els.audioSourceLabel.textContent = hasSample
+          ? 'Custom Break Sample Deck'
+          : 'Web Audio Synth Drum Machine';
+      }
+      if (els.clearSampleBtn) {
+        els.clearSampleBtn.classList.toggle('hidden', !hasSample);
+      }
+      if (els.sampleControlsBar) {
+        els.sampleControlsBar.classList.toggle('hidden', !hasSample);
+      }
+      if (els.sampleNameLabel && hasSample) {
+        els.sampleNameLabel.textContent = state.customSampleName;
+      }
     }
 
     function renderBeatStep(activeStep) {
@@ -401,12 +738,17 @@
       let bannerText = 'READY';
       let subText = state.isRunning ? 'Go!' : 'Press Start';
 
+      const activeBattleName = state.activeDancer === 'A' ? state.dancerAName : state.dancerBName;
+      const nextBattleName = state.activeDancer === 'A' ? state.dancerBName : state.dancerAName;
+
       if (state.phase === 'ready') {
         bannerText = 'READY';
         if (state.mode === '1v1') {
           subText = `${state.roundsPerDancer} ${
             state.roundsPerDancer === 1 ? 'Round' : 'Rounds'
           } Each • Press Start`;
+        } else if (state.mode === '7tosmoke') {
+          subText = `25:00 Clock: ${formatTime(state.smokeClockLeft)}`;
         }
       } else if (state.phase === 'done') {
         bannerText = 'TIME! / BATTLE DONE';
@@ -419,18 +761,22 @@
       } else if (state.phase === 'swap') {
         bannerText = 'SWAP!';
         ringColor = 'var(--swap-color)';
-        const nextDancer = state.activeDancer === 'A' ? 'B' : 'A';
         const nextRound =
           state.activeDancer === 'B' ? state.currentRound + 1 : state.currentRound;
-        subText = `Up next: Dancer ${nextDancer} (Rd ${nextRound}/${state.roundsPerDancer})`;
+        subText = `Up next: ${nextBattleName} (Rd ${nextRound}/${state.roundsPerDancer})`;
       } else if (state.phase === 'work') {
         if (state.mode === 'solo') {
           bannerText = `LAB — ROUND ${state.currentRound}`;
         } else if (state.mode === '1v1') {
-          bannerText = `DANCER ${state.activeDancer} — RD ${state.currentRound}/${state.roundsPerDancer}`;
+          bannerText = `${activeBattleName} — RD ${state.currentRound}/${state.roundsPerDancer}`;
           ringColor = state.activeDancer === 'A' ? 'var(--dancer-a)' : 'var(--dancer-b)';
         } else {
-          bannerText = `SMOKE ROUND ${state.currentRound}`;
+          const holder = state.smokeDancers[0];
+          const challenger = state.smokeDancers[1];
+          bannerText =
+            holder && challenger
+              ? `${holder.name} VS ${challenger.name}`
+              : `SMOKE ROUND ${state.currentRound}`;
         }
         subText = isWarning ? 'WRAP IT UP!' : state.isRunning ? 'In the cypher' : 'Paused';
       }
@@ -449,6 +795,17 @@
         ? 'Restart'
         : 'Start';
 
+      if (state.mode === '7tosmoke') {
+        if (els.smokeClockDisplay) {
+          els.smokeClockDisplay.textContent = formatTime(state.smokeClockLeft);
+        }
+        if (els.stageSmokeClock) {
+          els.stageSmokeClock.textContent = formatTime(state.smokeClockLeft);
+        }
+      }
+
+      renderStageMatchup(state);
+
       doc.title = state.isRunning ? `${formatted} • ${bannerText} | B-Boy Zilla` : BASE_TITLE;
     }
 
@@ -458,8 +815,11 @@
       applyEPTheme,
       renderStreamCard,
       renderModeUI,
+      renderCypherDisplay,
+      renderStageMatchup,
       renderSettingsPills,
       renderSmokeBoard,
+      renderHistory,
       renderAudioControls,
       renderBeatStep,
       renderTimer

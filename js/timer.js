@@ -15,12 +15,20 @@
 
   function createTimerEngine(options) {
     const { state, audio, onUpdate } = options;
+    const onWorkRoundComplete =
+      typeof options.onWorkRoundComplete === 'function' ? options.onWorkRoundComplete : () => {};
+    const onBattleComplete =
+      typeof options.onBattleComplete === 'function' ? options.onBattleComplete : () => {};
+    const onSmokeClockEnd =
+      typeof options.onSmokeClockEnd === 'function' ? options.onSmokeClockEnd : () => {};
+
     const now = typeof options.now === 'function'
       ? options.now
       : () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
     let intervalId = null;
     let phaseEndMs = null;
+    let lastTickMs = null;
     let wakeLockSentinel = null;
 
     async function requestWakeLock() {
@@ -79,12 +87,16 @@
       if (next.shouldStop) {
         state.isRunning = false;
         phaseEndMs = null;
+        lastTickMs = null;
         clearTicker();
         releaseWakeLock();
       } else if (state.isRunning) {
-        phaseEndMs = now() + next.duration * 1000;
+        const currentNow = now();
+        phaseEndMs = currentNow + next.duration * 1000;
+        lastTickMs = currentNow;
       } else {
         phaseEndMs = null;
+        lastTickMs = null;
       }
 
       if (playSound && next.playStartHorn && audio) {
@@ -92,19 +104,70 @@
       }
     }
 
-    function advancePhase(playSound = false) {
-      if (playSound && audio && state.phase !== 'ready' && state.phase !== 'done') {
+    function advancePhase(playSound = false, naturalCompletion = false) {
+      const completedPhase = state.phase;
+      const completedRound = state.currentRound;
+      const completedDancer = state.activeDancer;
+      const completedDuration = state.totalPhaseTime;
+
+      if (playSound && audio && completedPhase !== 'ready' && completedPhase !== 'done') {
         audio.playEndBuzzer();
       }
+
       const next = computeNextPhase(state);
       applyPhaseTransition(next, playSound);
+
+      if (naturalCompletion && completedPhase === 'work') {
+        onWorkRoundComplete({
+          mode: state.mode,
+          round: completedRound,
+          dancer: completedDancer,
+          durationSec: completedDuration
+        });
+
+        if (next.phase === 'done' && state.mode === '1v1') {
+          onBattleComplete({
+            mode: '1v1',
+            dancerAName: state.dancerAName,
+            dancerBName: state.dancerBName,
+            roundsPerDancer: state.roundsPerDancer,
+            totalDurationSec: state.roundsPerDancer * 2 * state.roundDuration
+          });
+        }
+      }
+
       notify();
     }
 
     function tick() {
       if (!state.isRunning || phaseEndMs === null) return;
 
-      const remainingSec = Math.max(0, (phaseEndMs - now()) / 1000);
+      const currentNow = now();
+
+      // Advance overall 25-minute 7-to-Smoke battle clock alongside active rounds
+      if (state.mode === '7tosmoke' && lastTickMs !== null && state.smokeClockLeft > 0) {
+        const deltaSec = Math.max(0, (currentNow - lastTickMs) / 1000);
+        state.smokeClockLeft = Math.max(0, state.smokeClockLeft - deltaSec);
+        lastTickMs = currentNow;
+
+        if (state.smokeClockLeft <= 0) {
+          state.phase = 'done';
+          state.isRunning = false;
+          state.timeLeft = 0;
+          phaseEndMs = null;
+          lastTickMs = null;
+          clearTicker();
+          releaseWakeLock();
+          if (audio) audio.playEndBuzzer();
+          onSmokeClockEnd(state);
+          notify();
+          return;
+        }
+      } else {
+        lastTickMs = currentNow;
+      }
+
+      const remainingSec = Math.max(0, (phaseEndMs - currentNow) / 1000);
       state.timeLeft = remainingSec;
 
       const ceilSec = Math.ceil(remainingSec);
@@ -118,7 +181,7 @@
       }
 
       if (remainingSec <= 0) {
-        advancePhase(true);
+        advancePhase(true, true);
       } else {
         notify();
       }
@@ -141,8 +204,10 @@
         if (audio) audio.playStartAirhorn();
       }
 
+      const currentNow = now();
       state.isRunning = true;
-      phaseEndMs = now() + state.timeLeft * 1000;
+      phaseEndMs = currentNow + state.timeLeft * 1000;
+      lastTickMs = currentNow;
       requestWakeLock();
       notify();
 
@@ -151,11 +216,16 @@
     }
 
     function pause() {
+      const currentNow = now();
       if (state.isRunning && phaseEndMs !== null) {
-        state.timeLeft = Math.max(0, (phaseEndMs - now()) / 1000);
+        state.timeLeft = Math.max(0, (phaseEndMs - currentNow) / 1000);
+        if (state.mode === '7tosmoke' && lastTickMs !== null && state.smokeClockLeft > 0) {
+          state.smokeClockLeft = Math.max(0, state.smokeClockLeft - Math.max(0, (currentNow - lastTickMs) / 1000));
+        }
       }
       state.isRunning = false;
       phaseEndMs = null;
+      lastTickMs = null;
       clearTicker();
       releaseWakeLock();
       notify();
@@ -172,6 +242,7 @@
     function reset() {
       state.isRunning = false;
       phaseEndMs = null;
+      lastTickMs = null;
       clearTicker();
       releaseWakeLock();
 
@@ -185,7 +256,13 @@
     }
 
     function skip() {
-      advancePhase(false);
+      advancePhase(false, false);
+    }
+
+    function resetSmokeClock() {
+      state.smokeClockLeft = DEFAULTS.smokeClockDuration;
+      lastTickMs = state.isRunning ? now() : null;
+      notify();
     }
 
     function syncDurationIfIdle(targetPhase, duration) {
@@ -216,6 +293,7 @@
       skip,
       tick,
       advancePhase,
+      resetSmokeClock,
       syncDurationIfIdle,
       destroy
     };

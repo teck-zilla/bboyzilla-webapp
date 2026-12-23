@@ -67,6 +67,14 @@ body {
   color: var(--dancer-b);
 }
 
+.dancer-a-border {
+  border-color: var(--dancer-a);
+}
+
+.dancer-b-border {
+  border-color: var(--dancer-b);
+}
+
 /* Interactive controls */
 .arcade-btn {
   transition: transform 0.08s ease, box-shadow 0.15s ease, filter 0.15s ease,
@@ -151,6 +159,26 @@ select:focus-visible {
   box-shadow: 0 0 16px var(--accent-glow);
 }
 
+.matchup-slot {
+  border-color: rgba(255, 255, 255, 0.12);
+  background-color: rgba(0, 0, 0, 0.35);
+}
+
+.matchup-slot[data-active='a'] {
+  border-color: var(--dancer-a);
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.28);
+}
+
+.matchup-slot[data-active='b'] {
+  border-color: var(--dancer-b);
+  box-shadow: 0 0 18px rgba(6, 182, 212, 0.28);
+}
+
+.matchup-slot[data-active='accent'] {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 18px var(--accent-glow);
+}
+
 /* Progress ring & warning state */
 .ring-transition {
   transition: stroke-dashoffset 0.08s linear, stroke 0.25s ease;
@@ -185,8 +213,8 @@ input[type='range'] {
 input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 999px;
   background: var(--accent-primary);
   cursor: pointer;
@@ -195,8 +223,8 @@ input[type='range']::-webkit-slider-thumb {
 }
 
 input[type='range']::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 999px;
   background: var(--accent-primary);
   cursor: pointer;
@@ -214,7 +242,7 @@ input[type='range']::-moz-range-thumb {
   box-shadow: 0 0 8px var(--accent-glow);
 }
 
-/* Scoreboard scrollbar */
+/* Custom thin scrollbars */
 .smoke-scroll::-webkit-scrollbar {
   width: 5px;
 }
@@ -227,6 +255,66 @@ input[type='range']::-moz-range-thumb {
 .smoke-scroll::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.18);
   border-radius: 999px;
+}
+
+/* =========================================================
+   BIG-SCREEN / PROJECTOR "CYPHER DISPLAY" MODE
+   ========================================================= */
+.show-in-display {
+  display: none;
+}
+
+body.cypher-display .hide-in-display {
+  display: none !important;
+}
+
+body.cypher-display .show-in-display {
+  display: flex;
+}
+
+body.cypher-display .app-shell {
+  max-width: 100%;
+  min-height: 100vh;
+  padding: 1rem 1.5rem;
+  justify-content: center;
+}
+
+body.cypher-display .stage-grid {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  flex: 1;
+}
+
+body.cypher-display #timerStageCard {
+  width: 100%;
+  min-height: calc(100vh - 2rem);
+  justify-content: space-between;
+  padding: 1.5rem 2rem;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 48px var(--accent-glow);
+}
+
+body.cypher-display #phaseBanner {
+  font-size: clamp(2.1rem, 4.8vw, 3.8rem);
+  padding: 0.35rem 2rem;
+}
+
+body.cypher-display #timerWrapper {
+  width: min(50vh, 430px);
+  height: min(50vh, 430px);
+}
+
+body.cypher-display #timeDisplay {
+  font-size: clamp(4.2rem, 10vw, 7.25rem);
+}
+
+body.cypher-display #subStatus {
+  font-size: clamp(0.8rem, 1.5vw, 1.05rem);
+}
+
+body.cypher-display #stageMatchupBar {
+  max-width: 56rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
