@@ -40,7 +40,7 @@ test('createInitialState sanitizes corrupt saved data and allows custom round du
     smokeDancers: 'bad'
   });
 
-  assert.equal(state.epIndex, Config.EPS.length - 1);
+  assert.equal(state.epIndex, 0);
   assert.equal(state.mode, 'solo');
   assert.equal(state.roundDuration, Config.DEFAULTS.maxRoundDuration);
   assert.equal(state.restDuration, 15);
@@ -86,7 +86,8 @@ test('persist and load round-trip preserves preferences, dancer names, mixer, an
   assert.equal(State.savePersistedState(state, mockStorage), true);
 
   const restored = State.createInitialState(State.loadPersistedState(mockStorage));
-  assert.equal(restored.epIndex, 2);
+  // Users always land on Zilla I (epIndex 0) when opening the app
+  assert.equal(restored.epIndex, 0);
   assert.equal(restored.mode, '1v1');
   assert.equal(restored.roundDuration, 75);
   assert.equal(restored.dancerAName, 'B-Boy Zilla');
@@ -289,6 +290,12 @@ test('EP catalog has real Bandcamp album IDs and existing WebP + JPG cover asset
     assert.ok(fs.existsSync(path.join(ROOT, ep.cover)), `Missing JPG cover: ${ep.cover}`);
     assert.ok(fs.existsSync(path.join(ROOT, ep.coverWebp)), `Missing WebP cover: ${ep.coverWebp}`);
   }
+
+  // Verify dynamic full-screen EP backdrop layers default to Zilla I active
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(html.includes('data-ep-bg="0" data-active="true"'));
+  assert.ok(html.includes('data-ep-bg="1" data-active="false"'));
+  assert.ok(html.includes('data-ep-bg="2" data-active="false"'));
 });
 
 test('PWA manifest, Service Worker precache list, and compiled Tailwind CSS are valid', () => {

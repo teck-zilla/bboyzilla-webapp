@@ -29,7 +29,24 @@
   <link rel="stylesheet" href="css/styles.css" />
 </head>
 <body class="antialiased">
-  <div class="app-shell max-w-5xl mx-auto px-4 py-4 sm:py-6 flex flex-col gap-5">
+  <!-- Full-Screen Dynamic EP Artwork Background -->
+  <div id="epBackdrop" class="ep-backdrop" aria-hidden="true">
+    <picture class="ep-backdrop-layer" data-ep-bg="0" data-active="true">
+      <source srcset="assets/images/bboyzilla1.webp" type="image/webp" />
+      <img src="assets/images/bboyzilla1.jpg" alt="" class="ep-backdrop-img" decoding="async" />
+    </picture>
+    <picture class="ep-backdrop-layer" data-ep-bg="1" data-active="false">
+      <source srcset="assets/images/bboyzilla2.webp" type="image/webp" />
+      <img src="assets/images/bboyzilla2.jpg" alt="" class="ep-backdrop-img" decoding="async" />
+    </picture>
+    <picture class="ep-backdrop-layer" data-ep-bg="2" data-active="false">
+      <source srcset="assets/images/bboyzilla3.webp" type="image/webp" />
+      <img src="assets/images/bboyzilla3.jpg" alt="" class="ep-backdrop-img" decoding="async" />
+    </picture>
+    <div class="ep-backdrop-scrim"></div>
+  </div>
+
+  <div class="app-shell relative z-10 max-w-5xl mx-auto px-4 py-4 sm:py-6 flex flex-col gap-5">
     <!-- Top Header & Brand -->
     <header class="hide-in-display flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-white/10 pb-4">
       <div class="flex items-center gap-3">

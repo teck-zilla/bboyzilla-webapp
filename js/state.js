@@ -73,7 +73,8 @@
 
   function createInitialState(saved = null) {
     const src = saved && typeof saved === 'object' ? saved : {};
-    const epIndex = Math.round(clampNumber(src.epIndex, 0, EPS.length - 1, DEFAULTS.epIndex));
+    // Always land on Zilla I (index 0) when opening the app
+    const epIndex = DEFAULTS.epIndex;
     const mode = pickAllowed(src.mode, VALID_MODES, DEFAULTS.mode);
     const roundDuration = Math.round(
       clampNumber(
@@ -148,7 +149,6 @@
 
   function extractPersistableState(state) {
     return {
-      epIndex: state.epIndex,
       mode: state.mode,
       roundDuration: state.roundDuration,
       restDuration: state.restDuration,

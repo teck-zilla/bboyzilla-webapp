@@ -127,6 +127,7 @@
       exportHistoryBtn: doc.getElementById('exportHistoryBtn'),
       clearHistoryBtn: doc.getElementById('clearHistoryBtn'),
       historyList: doc.getElementById('historyList'),
+      epBackdropLayers: doc.querySelectorAll('.ep-backdrop-layer'),
       epBtns: doc.querySelectorAll('.ep-btn'),
       modeBtns: doc.querySelectorAll('.mode-btn'),
       durBtns: doc.querySelectorAll('.dur-btn'),
@@ -302,6 +303,11 @@
       if (els.displayEpLabel) {
         els.displayEpLabel.textContent = `${ep.short} • ${ep.vibe} // Teck-Zilla`;
       }
+
+      els.epBackdropLayers.forEach((layer) => {
+        const active = Number(layer.dataset.epBg) === state.epIndex;
+        layer.dataset.active = String(active);
+      });
 
       els.epBtns.forEach((btn, idx) => {
         const active = idx === state.epIndex;
