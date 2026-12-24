@@ -19,6 +19,37 @@ An installable, offline-ready breaking cypher and battle timer inspired by the *
 - **Battle History Log**: Automatically records completed Solo Lab rounds, 1v1 Battles, and 7-to-Smoke champions/25:00 results with total cypher time stats and **JSON export**.
 - **Drift-Free Timer & Screen Wake Lock**: Timestamp-based countdown (`performance.now()`) with automatic Screen Wake Lock while running and sanitized `localStorage` persistence.
 
+## Mode-by-Mode Breakdown (How to Use Each Mode & Edit Dancer Names)
+
+Your custom names are saved automatically on your device (up to 24 characters each), and typing a name will never accidentally trigger timer keyboard shortcuts.
+
+### 1. Solo Lab (Individual Practice)
+- **What it does:** Alternates between active dancing rounds and rest breaks so you can drill stamina, sets, and footwork at your own pace. Choose a preset round time (`30s`, `45s`, `60s`, or `90s`) or type any custom length (`10–300` seconds), and pick a rest period (`10s`, `15s`, `20s`, or `30s`).
+- **Editing dancer names:** Not available in this mode — Solo Lab is designed for solo training and simply counts your round numbers (such as *LAB — ROUND 1*) without dancer name fields.
+
+### 2. 1v1 Battle (Head-to-Head)
+- **What it does:** Runs alternating rounds between two dancers with a built-in swap countdown (`5s`, `10s`, or `15s`) between turns, for `1`, `2`, or `3` rounds each.
+- **How to edit dancer names:**
+  1. Select the **1v1 Battle** tab.
+  2. In the **1v1 Battle Settings** panel on the right, click the **Dancer A** or **Dancer B** name box.
+  3. Type the breaker's name and click or tab out of the box to save it.
+  4. Leave a box blank at any time to restore the default (*Dancer A* / *Dancer B*).
+- **Where names appear:** Custom names update live on the matchup display above the timer, the active turn banner, the swap callout, the fullscreen **Cypher Display** projector view, and your **Battle History** log.
+
+### 3. 7-to-Smoke (8-Dancer Rotation Queue)
+- **What it does:** Runs an official 8-dancer 7-to-Smoke battle with a **25-minute overall battle clock** alongside each round timer. The **Champion / Holder** defends the floor against the **Challenger** while the remaining 6 dancers wait in line:
+  - Tap **Holder +1** when the defending dancer wins (they score a point and stay on the floor; the challenger goes to the back of the line).
+  - Tap **Chal +1** when the challenger wins (they score a point and take over the Champion spot; the previous holder goes to the back of the line).
+  - Tap **Tie** for a draw (no points awarded; both dancers move to the back and the next two step up).
+  - Tap **Undo** to reverse an accidental call, or use the **− / +** buttons beside any dancer to adjust scores manually.
+- **How to edit dancer names:**
+  1. Select the **7-to-Smoke** tab.
+  2. In the **7-to-Smoke Queue** panel on the right, find the **Rotation Queue** list (`CHAMP`, `CHAL`, `#3` through `#8`).
+  3. Click directly on any dancer's name, type their new name, and press **Enter** (or click outside the box) to save.
+  4. Leave a name blank to reset it back to its default number (such as *Dancer 1*).
+  5. *(Note: Names are edited in the regular view's side panel — fullscreen **Cypher Display** mode is streamlined for big-screen viewing and live judging.)*
+- **Where names appear:** Renamed dancers update immediately across the Champion & Challenger cards, the stage matchup strip, the *Up Next* lineup, the winner announcement, and your **Battle History** log.
+
 ## Project Structure
 
 ```text
