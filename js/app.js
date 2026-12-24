@@ -2,7 +2,7 @@
   'use strict';
 
   const { Config, State, AudioEngine, TimerEngine, UI, PWA } = global.BBoyZilla;
-  const { EPS, BUILT_IN_BREAKS, DEFAULTS } = Config;
+  const { EPS, BEAT_PATTERNS, BUILT_IN_BREAKS, DEFAULTS } = Config;
 
   function isEditableTarget(target) {
     if (!target) return false;
@@ -419,21 +419,69 @@
       els.beatVolSlider.addEventListener('change', persist);
     }
 
+    function selectSynthPattern(patternKey, autoPlay = false) {
+      state.beatPattern = patternKey;
+      state.activeBreakId = null;
+      audio.setPattern(state.beatPattern);
+      if (audio.hasCustomSample() || state.customSampleName) {
+        audio.clearCustomSample();
+        state.customSampleName = null;
+        syncSampleRateDisplay(1.0);
+      }
+      if (autoPlay && !audio.isBeatPlaying()) {
+        audio.startBeat();
+      }
+      persist();
+      ui.renderSettingsPills(state);
+      ui.renderAudioControls(state, audio.isBeatPlaying());
+    }
+
     els.beatPatternBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
-        state.beatPattern = btn.dataset.pattern;
-        state.activeBreakId = null;
-        audio.setPattern(state.beatPattern);
-        if (audio.hasCustomSample() || state.customSampleName) {
-          audio.clearCustomSample();
-          state.customSampleName = null;
-          syncSampleRateDisplay(1.0);
-          ui.renderAudioControls(state, audio.isBeatPlaying());
-        }
-        persist();
-        ui.renderSettingsPills(state);
+        selectSynthPattern(btn.dataset.pattern, false);
       });
     });
+
+    // Cypher Display Beat Selector (dropdown + prev/next cycle buttons)
+    const displayBeatChoices = [
+      ...(BUILT_IN_BREAKS || []).map((b) => `break:${b.id}`),
+      ...Object.keys(BEAT_PATTERNS || {}).map((k) => `synth:${k}`)
+    ];
+
+    function applyDisplayBeatSelection(value, autoPlay = true) {
+      if (typeof value !== 'string') return;
+      if (value.startsWith('break:')) {
+        selectBuiltInBreak(value.slice(6), autoPlay);
+      } else if (value.startsWith('synth:')) {
+        selectSynthPattern(value.slice(6), autoPlay);
+      }
+    }
+
+    function cycleDisplayBeat(direction) {
+      if (displayBeatChoices.length === 0) return;
+      const currentVal = state.activeBreakId
+        ? `break:${state.activeBreakId}`
+        : `synth:${state.beatPattern}`;
+      const currentIdx = displayBeatChoices.indexOf(currentVal);
+      const nextIdx =
+        currentIdx === -1
+          ? 0
+          : (currentIdx + direction + displayBeatChoices.length) % displayBeatChoices.length;
+      applyDisplayBeatSelection(displayBeatChoices[nextIdx], true);
+    }
+
+    if (els.displayBeatSelect) {
+      els.displayBeatSelect.addEventListener('change', (e) => {
+        applyDisplayBeatSelection(e.target.value, true);
+        e.target.blur();
+      });
+    }
+    if (els.displayPrevBeatBtn) {
+      els.displayPrevBeatBtn.addEventListener('click', () => cycleDisplayBeat(-1));
+    }
+    if (els.displayNextBeatBtn) {
+      els.displayNextBeatBtn.addEventListener('click', () => cycleDisplayBeat(1));
+    }
 
     if (els.loadSampleBtn && els.sampleFileInput) {
       els.loadSampleBtn.addEventListener('click', () => els.sampleFileInput.click());

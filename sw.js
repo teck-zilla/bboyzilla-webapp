@@ -1,4 +1,4 @@
-const APP_CACHE = 'bboyzilla-app-v8';
+const APP_CACHE = 'bboyzilla-app-v9';
 const FONT_CACHE = 'bboyzilla-fonts-v1';
 
 const APP_SHELL_ASSETS = [

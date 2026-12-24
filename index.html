@@ -335,7 +335,7 @@
         class="lg:col-span-8 bg-[#12141c] border border-white/10 rounded-3xl p-5 sm:p-7 flex flex-col items-center relative overflow-hidden"
       >
         <!-- Big-Screen Cypher Display Top Bar (hidden in normal mode) -->
-        <div class="show-in-display w-full items-center justify-between gap-3 pb-3 border-b border-white/10 mb-3">
+        <div class="show-in-display w-full flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10 mb-3">
           <div class="flex items-center gap-3 min-w-0">
             <img
               id="displayEpCover"
@@ -354,7 +354,50 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <!-- On-Stage Beat Switcher -->
+            <div class="flex items-center gap-1 rounded-lg bg-black/50 border border-white/15 p-1" role="group" aria-label="Cypher Display Beat Switcher">
+              <button
+                id="displayPrevBeatBtn"
+                type="button"
+                aria-label="Previous beat"
+                title="Previous Beat"
+                class="arcade-btn w-7 h-7 rounded-md bg-[#1a1e2b] hover:bg-white/10 border border-white/15 text-xs font-mono-timer text-zinc-200 flex items-center justify-center"
+              >
+                ◀
+              </button>
+              <label for="displayBeatSelect" class="sr-only">Select Beat</label>
+              <select
+                id="displayBeatSelect"
+                class="bg-[#12141c] text-white text-xs font-mono-timer rounded-md px-2 py-1 border border-white/15 max-w-[200px] sm:max-w-[230px] truncate cursor-pointer"
+              >
+                <optgroup label="Teck-Zilla Breaks">
+                  <option value="break:zilla1">Afro Truffle B-Boy (117)</option>
+                  <option value="break:zilla2">Iron B-Boy (120)</option>
+                  <option value="break:zilla3">Open Up B-Boy (119)</option>
+                  <option value="break:zilla4">Dumebi&apos;s B-Boy (120)</option>
+                  <option value="break:zilla5">Radio B-Boy (117)</option>
+                  <option value="break:zilla6">Nothing but JB B-boys (120)</option>
+                </optgroup>
+                <optgroup label="Synth Grooves">
+                  <option value="synth:boombap">Synth: Boom-Bap</option>
+                  <option value="synth:footwork">Synth: Footwork</option>
+                  <option value="synth:apache">Synth: Bounce</option>
+                  <option value="synth:zilla">Synth: Zilla Funk</option>
+                </optgroup>
+                <option id="displayCustomBeatOption" value="custom" hidden>Custom Sample</option>
+              </select>
+              <button
+                id="displayNextBeatBtn"
+                type="button"
+                aria-label="Next beat"
+                title="Next Beat"
+                class="arcade-btn w-7 h-7 rounded-md bg-[#1a1e2b] hover:bg-white/10 border border-white/15 text-xs font-mono-timer text-zinc-200 flex items-center justify-center"
+              >
+                ▶
+              </button>
+            </div>
+
             <button
               id="displayBeatBtn"
               type="button"

@@ -55,6 +55,10 @@
       displayEpCover: doc.getElementById('displayEpCover'),
       displayModeLabel: doc.getElementById('displayModeLabel'),
       displayEpLabel: doc.getElementById('displayEpLabel'),
+      displayPrevBeatBtn: doc.getElementById('displayPrevBeatBtn'),
+      displayBeatSelect: doc.getElementById('displayBeatSelect'),
+      displayCustomBeatOption: doc.getElementById('displayCustomBeatOption'),
+      displayNextBeatBtn: doc.getElementById('displayNextBeatBtn'),
       displayBeatBtn: doc.getElementById('displayBeatBtn'),
       stageMatchupBar: doc.getElementById('stageMatchupBar'),
       stageLeftSlot: doc.getElementById('stageLeftSlot'),
@@ -485,6 +489,23 @@
         btn.dataset.active = String(active);
         btn.setAttribute('aria-pressed', String(active));
       });
+
+      // Keep Cypher Display beat selector synced with active break or synth groove
+      if (els.displayBeatSelect) {
+        if (state.activeBreakId) {
+          if (els.displayCustomBeatOption) els.displayCustomBeatOption.hidden = true;
+          els.displayBeatSelect.value = `break:${state.activeBreakId}`;
+        } else if (state.customSampleName) {
+          if (els.displayCustomBeatOption) {
+            els.displayCustomBeatOption.hidden = false;
+            els.displayCustomBeatOption.textContent = `Sample: ${state.customSampleName}`;
+          }
+          els.displayBeatSelect.value = 'custom';
+        } else {
+          if (els.displayCustomBeatOption) els.displayCustomBeatOption.hidden = true;
+          els.displayBeatSelect.value = `synth:${state.beatPattern}`;
+        }
+      }
 
       els.bpmSlider.value = String(state.bpm);
       els.bpmValue.textContent = `${state.bpm} BPM`;
