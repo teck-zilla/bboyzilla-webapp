@@ -1,9 +1,10 @@
-const APP_CACHE = 'bboyzilla-app-v6';
+const APP_CACHE = 'bboyzilla-app-v7';
 const FONT_CACHE = 'bboyzilla-fonts-v1';
 
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
+  './favicon.ico',
   './manifest.webmanifest',
   './css/tailwind.css',
   './css/styles.css',
@@ -24,6 +25,9 @@ const APP_SHELL_ASSETS = [
   './assets/icons/icon-512.png',
   './assets/icons/icon-maskable-512.png',
   './assets/icons/apple-touch-icon.png',
+  './assets/icons/favicon-16x16.png',
+  './assets/icons/favicon-32x32.png',
+  './assets/icons/favicon-48x48.png',
   './assets/audio/zilla1-break.mp3',
   './assets/audio/zilla2-break.mp3',
   './assets/audio/zilla3-break.mp3',

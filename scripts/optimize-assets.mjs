@@ -6,6 +6,7 @@ const ROOT = process.cwd();
 const IMAGES_DIR = path.join(ROOT, 'assets', 'images');
 const ICONS_DIR = path.join(ROOT, 'assets', 'icons');
 const COVER_FILES = ['bboyzilla1.jpg', 'bboyzilla2.jpg', 'bboyzilla3.jpg'];
+const FAVICON_SOURCE = path.join(IMAGES_DIR, 'teckzilla-2025-removebg-preview.png');
 const MAX_COVER_SIZE = 720;
 
 function createAppIconSvg({ size, paddingRatio = 0.14, rounded = true }) {
@@ -58,6 +59,15 @@ async function optimizeCovers() {
     const inputBuffer = await fs.readFile(jpgPath);
     const meta = await sharp(inputBuffer).metadata();
     totalBefore += inputBuffer.length;
+
+    const webpExists = await fs.access(webpPath).then(() => true).catch(() => false);
+    if (meta.width <= MAX_COVER_SIZE && meta.height <= MAX_COVER_SIZE && webpExists) {
+      const existingWebp = await fs.stat(webpPath);
+      totalWebp += existingWebp.size;
+      totalJpg += inputBuffer.length;
+      console.log(`  ${filename}: already optimized (${meta.width}x${meta.height}), skipping re-encode`);
+      continue;
+    }
 
     const resized = sharp(inputBuffer).resize({
       width: MAX_COVER_SIZE,
@@ -114,6 +124,75 @@ async function generateIcons() {
   }
 }
 
+function buildIcoBuffer(entries) {
+  // Standard ICO container with embedded PNG frames (supported by all modern browsers & OSes)
+  const header = Buffer.alloc(6);
+  header.writeUInt16LE(0, 0); // Reserved
+  header.writeUInt16LE(1, 2); // Type: 1 = ICO
+  header.writeUInt16LE(entries.length, 4);
+
+  const dirEntries = [];
+  let offset = 6 + entries.length * 16;
+
+  for (const { size, buffer } of entries) {
+    const entry = Buffer.alloc(16);
+    entry.writeUInt8(size >= 256 ? 0 : size, 0); // Width
+    entry.writeUInt8(size >= 256 ? 0 : size, 1); // Height
+    entry.writeUInt8(0, 2); // Color palette
+    entry.writeUInt8(0, 3); // Reserved
+    entry.writeUInt16LE(1, 4); // Color planes
+    entry.writeUInt16LE(32, 6); // Bits per pixel
+    entry.writeUInt32LE(buffer.length, 8); // Image size
+    entry.writeUInt32LE(offset, 12); // Image offset
+    dirEntries.push(entry);
+    offset += buffer.length;
+  }
+
+  return Buffer.concat([header, ...dirEntries, ...entries.map((e) => e.buffer)]);
+}
+
+async function generateFavicons() {
+  console.log('Generating favicons from teckzilla-2025-removebg-preview.png...');
+  await fs.mkdir(ICONS_DIR, { recursive: true });
+
+  const trimmed = await sharp(FAVICON_SOURCE).trim().png().toBuffer();
+  const sizes = [16, 32, 48];
+  const icoEntries = [];
+
+  for (const size of sizes) {
+    const innerSize = Math.max(12, Math.round(size * 0.92));
+    const resized = await sharp(trimmed)
+      .resize(innerSize, innerSize, {
+        fit: 'contain',
+        background: { r: 0, g: 0, b: 0, alpha: 0 }
+      })
+      .png()
+      .toBuffer();
+
+    const pngBuffer = await sharp({
+      create: {
+        width: size,
+        height: size,
+        channels: 4,
+        background: { r: 0, g: 0, b: 0, alpha: 0 }
+      }
+    })
+      .composite([{ input: resized, gravity: 'center' }])
+      .png({ compressionLevel: 9 })
+      .toBuffer();
+
+    const fileName = `favicon-${size}x${size}.png`;
+    await fs.writeFile(path.join(ICONS_DIR, fileName), pngBuffer);
+    icoEntries.push({ size, buffer: pngBuffer });
+    console.log(`  ${fileName}: ${size}x${size} (${(pngBuffer.length / 1024).toFixed(1)} KB)`);
+  }
+
+  const icoBuffer = buildIcoBuffer(icoEntries);
+  await fs.writeFile(path.join(ROOT, 'favicon.ico'), icoBuffer);
+  console.log(`  favicon.ico: 16/32/48 multi-size (${(icoBuffer.length / 1024).toFixed(1)} KB)`);
+}
+
 await optimizeCovers();
 await generateIcons();
+await generateFavicons();
 console.log('Asset optimization complete.');
