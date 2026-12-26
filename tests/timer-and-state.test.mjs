@@ -48,7 +48,7 @@ test('createInitialState sanitizes corrupt saved data and allows custom round du
   assert.equal(state.swapDuration, 10);
   assert.equal(state.roundsPerDancer, 2);
   assert.equal(state.bpm, Config.DEFAULTS.maxBpm);
-  assert.equal(state.beatPattern, 'boombap');
+  assert.equal(state.activeBreakId, 'zilla1');
   assert.equal(state.sfxVolume, 1);
   assert.equal(state.beatVolume, 0);
   assert.equal(state.muted, true);
@@ -76,7 +76,7 @@ test('persist and load round-trip preserves preferences, dancer names, mixer, an
   state.sfxVolume = 0.6;
   state.beatVolume = 0.5;
   state.bpm = 122;
-  state.beatPattern = 'zilla';
+  state.activeBreakId = 'zilla4';
   State.addHistoryEntry(state, {
     mode: 'solo',
     title: 'Solo Lab — Round 1',
@@ -96,7 +96,7 @@ test('persist and load round-trip preserves preferences, dancer names, mixer, an
   assert.equal(restored.sfxVolume, 0.6);
   assert.equal(restored.beatVolume, 0.5);
   assert.equal(restored.bpm, 122);
-  assert.equal(restored.beatPattern, 'zilla');
+  assert.equal(restored.activeBreakId, 'zilla4');
   assert.equal(restored.history.length, 1);
   assert.equal(restored.history[0].durationSec, 75);
 });
@@ -348,12 +348,15 @@ test('Built-in Teck-Zilla break loops exist, are cached in sw.js, and auto-sync 
     assert.ok(fs.existsSync(path.join(ROOT, track.src)), `Missing audio file: ${track.src}`);
     assert.ok(track.bpm >= 80 && track.bpm <= 145, `BPM out of range for ${track.id}`);
     assert.ok(swSource.includes(`./${track.src}`), `Expected ${track.src} in sw.js precache`);
-    assert.ok(html.includes(`data-break="${track.id}"`), `Expected preset button for ${track.id}`);
   }
+  assert.ok(html.includes('id="builtInBreaksGrid"'), 'Expected data-driven #builtInBreaksGrid container');
+  assert.ok(html.includes('Break Deck Mixer'), 'Expected renamed Break Deck Mixer heading');
+  assert.ok(html.includes('B-Boy Zilla Sound Station'), 'Expected renamed B-Boy Zilla Sound Station subtitle');
+  assert.equal(html.includes('beat-pattern-btn'), false, 'Synth Drum Grooves buttons should be removed');
 
-  // State sanitizes and preserves activeBreakId
+  // State sanitizes invalid activeBreakId back to default zilla1 and preserves valid IDs
   const invalid = State.createInitialState({ activeBreakId: 'does-not-exist' });
-  assert.equal(invalid.activeBreakId, null);
+  assert.equal(invalid.activeBreakId, 'zilla1');
 
   const valid = State.createInitialState({ activeBreakId: 'zilla3' });
   assert.equal(valid.activeBreakId, 'zilla3');

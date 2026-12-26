@@ -11,7 +11,7 @@
     (global.BBoyZilla && global.BBoyZilla.State) ||
     (typeof require !== 'undefined' ? require('./state.js') : null);
 
-  const { EPS, RING_CIRCUMFERENCE, ROUND_PRESETS, DEFAULTS } = Config;
+  const { EPS, BUILT_IN_BREAKS, RING_CIRCUMFERENCE, ROUND_PRESETS, DEFAULTS } = Config;
   const {
     formatTime,
     formatDurationSummary,
@@ -118,8 +118,8 @@
       sfxVolValue: doc.getElementById('sfxVolValue'),
       beatVolSlider: doc.getElementById('beatVolSlider'),
       beatVolValue: doc.getElementById('beatVolValue'),
+      builtInBreaksGrid: doc.getElementById('builtInBreaksGrid'),
       autoSwitchBreakBtn: doc.getElementById('autoSwitchBreakBtn'),
-      clearSampleBtn: doc.getElementById('clearSampleBtn'),
       sampleControlsBar: doc.getElementById('sampleControlsBar'),
       sampleNameLabel: doc.getElementById('sampleNameLabel'),
       sampleRateValue: doc.getElementById('sampleRateValue'),
@@ -137,8 +137,7 @@
       restBtns: doc.querySelectorAll('.rest-btn'),
       swapBtns: doc.querySelectorAll('.swap-btn'),
       roundsBtns: doc.querySelectorAll('.rounds-btn'),
-      builtinBreakBtns: doc.querySelectorAll('.builtin-break-btn'),
-      beatPatternBtns: doc.querySelectorAll('.beat-pattern-btn'),
+      builtinBreakBtns: [],
       beatSteps: doc.querySelectorAll('.beat-step')
     };
 
@@ -152,6 +151,53 @@
 
     function invalidateEmbed() {
       lastRenderedEmbedKey = null;
+    }
+
+    function renderBreakCatalog(state, onSelectBreak) {
+      const tracks = BUILT_IN_BREAKS || [];
+
+      if (els.builtInBreaksGrid) {
+        clearElement(els.builtInBreaksGrid);
+        tracks.forEach((track) => {
+          const btn = doc.createElement('button');
+          btn.type = 'button';
+          btn.dataset.break = track.id;
+          btn.title = `${track.label} (${track.bpm} BPM)`;
+          btn.className =
+            'builtin-break-btn pill-btn arcade-btn py-1.5 px-2 rounded-lg border text-left flex items-center justify-between gap-1';
+
+          const nameSpan = doc.createElement('span');
+          nameSpan.className = 'text-[11px] font-mono-timer font-bold truncate';
+          nameSpan.textContent = track.label;
+
+          const bpmSpan = doc.createElement('span');
+          bpmSpan.className = 'text-[9px] font-mono-timer opacity-75 shrink-0';
+          bpmSpan.textContent = String(track.bpm);
+
+          btn.appendChild(nameSpan);
+          btn.appendChild(bpmSpan);
+          btn.addEventListener('click', () => {
+            if (typeof onSelectBreak === 'function') onSelectBreak(track.id);
+          });
+          els.builtInBreaksGrid.appendChild(btn);
+        });
+        els.builtinBreakBtns = els.builtInBreaksGrid.querySelectorAll('.builtin-break-btn');
+      }
+
+      if (els.displayBeatSelect) {
+        clearElement(els.displayBeatSelect);
+        const group = doc.createElement('optgroup');
+        group.dataset.i18nLabel = 'display.groupBreaks';
+        group.label = tr(state, 'display.groupBreaks');
+
+        tracks.forEach((track) => {
+          const opt = doc.createElement('option');
+          opt.value = track.id;
+          opt.textContent = `${track.label} (${track.bpm})`;
+          group.appendChild(opt);
+        });
+        els.displayBeatSelect.appendChild(group);
+      }
     }
 
     function renderLanguage(state) {
@@ -484,16 +530,8 @@
       });
       els.roundsPerDancerLabel.textContent = String(state.roundsPerDancer);
 
-      const usingBreak = Boolean(state.activeBreakId);
-
       els.builtinBreakBtns.forEach((btn) => {
         const active = btn.dataset.break === state.activeBreakId;
-        btn.dataset.active = String(active);
-        btn.setAttribute('aria-pressed', String(active));
-      });
-
-      els.beatPatternBtns.forEach((btn) => {
-        const active = !usingBreak && btn.dataset.pattern === state.beatPattern;
         btn.dataset.active = String(active);
         btn.setAttribute('aria-pressed', String(active));
       });
@@ -507,11 +545,9 @@
           : tr(state, 'audio.autoSwitchOff');
       }
 
-      // Keep Cypher Display beat selector synced with active break or synth groove
-      if (els.displayBeatSelect) {
-        els.displayBeatSelect.value = state.activeBreakId
-          ? `break:${state.activeBreakId}`
-          : `synth:${state.beatPattern}`;
+      // Keep Cypher Display beat selector synced with active B-Boy Zilla break
+      if (els.displayBeatSelect && state.activeBreakId) {
+        els.displayBeatSelect.value = state.activeBreakId;
       }
 
       els.bpmSlider.value = String(state.bpm);
@@ -763,17 +799,11 @@
         btn.setAttribute('aria-pressed', String(beatPlaying));
       });
 
-      const hasBreak = Boolean(state.activeBreakId);
       if (els.audioSourceLabel) {
-        els.audioSourceLabel.textContent = hasBreak
-          ? tr(state, 'audio.sourceBuiltIn')
-          : tr(state, 'audio.sourceSynth');
+        els.audioSourceLabel.textContent = tr(state, 'audio.sourceStation');
       }
-      if (els.sampleControlsBar) {
-        els.sampleControlsBar.classList.toggle('hidden', !hasBreak);
-      }
-      if (els.sampleNameLabel && hasBreak) {
-        els.sampleNameLabel.textContent = state.customSampleName || 'Teck-Zilla Break';
+      if (els.sampleNameLabel) {
+        els.sampleNameLabel.textContent = state.customSampleName || 'Afro Truffle B-Boy (117 BPM)';
       }
     }
 
@@ -894,6 +924,7 @@
     return {
       els,
       invalidateEmbed,
+      renderBreakCatalog,
       renderLanguage,
       applyEPTheme,
       renderStreamCard,

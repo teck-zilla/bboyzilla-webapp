@@ -11,10 +11,9 @@ An installable, offline-ready breaking cypher and battle timer inspired by the *
   - **1v1 Battle**: Editable Dancer A & Dancer B names, live matchup spotlight, configurable rounds per dancer (`1–3`), and swap countdowns (`5s/10s/15s`).
   - **7-to-Smoke True Rotation Queue**: Official **Champion/Holder vs Challenger** queue rotation (`Holder +1`, `Tie / Rotate Both`, `Challenger +1`, `Undo`), **25-minute overall battle clock**, up-next lineup preview, editable dancer names, and manual `−`/`+` overrides.
 - **Big-Screen / Projector "Cypher Display" Mode (`[F]`)**: Fullscreen high-contrast event view scaling up the countdown ring, phase banner, live matchup strip, and on-stage 7-to-Smoke judge buttons for TVs and projectors.
-- **Break Deck & Audio Mixer**:
-  - **6 Built-In Teck-Zilla Break Loops** (`Afro Truffle B-Boy`, `Iron B-Boy`, `Open Up B-Boy`, `Dumebi's B-Boy`, `Radio B-Boy`, `Nothing but JB B-boys`, 117–120 BPM) with automatic BPM matching, sample-accurate gapless looping, live **speed/pitch control (`0.85x–1.15x`)**, **Auto-Switch Break Each Round**, and full offline PWA caching.
-  - Independent **SFX Volume** and **Break Volume** sliders.
-  - **Tap Tempo** (`TAP`) button + 80–145 BPM lookahead-scheduled synth drum machine (`Boom-Bap`, `Footwork`, `Bounce`, `Zilla Funk`).
+- **Break Deck Mixer (B-Boy Zilla Sound Station)**:
+  - **6 Built-In Teck-Zilla Break Loops** (`Afro Truffle B-Boy`, `Iron B-Boy`, `Open Up B-Boy`, `Dumebi's B-Boy`, `Radio B-Boy`, `Nothing but JB B-boys`, 117–120 BPM) rendered dynamically from `js/config.js` with automatic BPM matching, sample-accurate gapless looping, live **speed/pitch control (`0.85x–1.15x`)**, **Auto-Switch Break Each Round**, and full offline PWA caching.
+  - Independent **SFX Volume** and **Break Volume** sliders + **Tap Tempo (`TAP`)** across 80–145 BPM.
 - **Battle History Log**: Automatically records completed Solo Lab rounds, 1v1 Battles, and 7-to-Smoke champions/25:00 results with total cypher time stats and **JSON export**.
 - **Drift-Free Timer & Screen Wake Lock**: Timestamp-based countdown (`performance.now()`) with automatic Screen Wake Lock while running and sanitized `localStorage` persistence.
 
@@ -68,7 +67,7 @@ Your custom names are saved automatically on your device (up to 24 characters ea
 ├── js/
 │   ├── config.js                # EP catalog (Bandcamp album IDs), presets, beat patterns
 │   ├── state.js                 # State factory, rotation queue, history log, persistence
-│   ├── audio.js                 # Web Audio mixer, Tap Tempo, synth grooves, gapless break deck
+│   ├── audio.js                 # Web Audio mixer, Tap Tempo, gapless B-Boy Zilla Sound Station
 │   ├── timer.js                 # Drift-free timer engine, 25:00 battle clock & Wake Lock
 │   ├── ui.js                    # Safe DOM rendering, Cypher Display, queue & history UI
 │   ├── pwa.js                   # Service worker registration, install prompt & offline badge

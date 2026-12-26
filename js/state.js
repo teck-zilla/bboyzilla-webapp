@@ -94,15 +94,15 @@
       BATTLE_ROUNDS_PRESETS,
       DEFAULTS.roundsPerDancer
     );
-    const bpm = Math.round(clampNumber(src.bpm, DEFAULTS.minBpm, DEFAULTS.maxBpm, DEFAULTS.bpm));
-    const beatPattern = Object.prototype.hasOwnProperty.call(BEAT_PATTERNS, src.beatPattern)
-      ? src.beatPattern
-      : DEFAULTS.beatPattern;
     const validBreakIds = (BUILT_IN_BREAKS || []).map((b) => b.id);
+    const defaultBreakId = validBreakIds[0] || null;
     const activeBreakId =
       typeof src.activeBreakId === 'string' && validBreakIds.includes(src.activeBreakId)
         ? src.activeBreakId
-        : null;
+        : defaultBreakId;
+    const defaultTrack = (BUILT_IN_BREAKS || []).find((b) => b.id === activeBreakId);
+    const fallbackBpm = defaultTrack ? defaultTrack.bpm : DEFAULTS.bpm;
+    const bpm = Math.round(clampNumber(src.bpm, DEFAULTS.minBpm, DEFAULTS.maxBpm, fallbackBpm));
     const sfxVolume = clampNumber(src.sfxVolume, 0, 1, DEFAULTS.sfxVolume);
     const beatVolume = clampNumber(src.beatVolume, 0, 1, DEFAULTS.beatVolume);
     const smokeClockLeft = Math.round(
@@ -129,7 +129,6 @@
       sfxVolume,
       beatVolume,
       bpm,
-      beatPattern,
       activeBreakId,
       autoSwitchBreak: Boolean(src.autoSwitchBreak),
       smokeDancers: sanitizeDancers(src.smokeDancers),
@@ -171,7 +170,6 @@
       sfxVolume: state.sfxVolume,
       beatVolume: state.beatVolume,
       bpm: state.bpm,
-      beatPattern: state.beatPattern,
       activeBreakId: state.activeBreakId,
       autoSwitchBreak: Boolean(state.autoSwitchBreak),
       smokeDancers: state.smokeDancers,

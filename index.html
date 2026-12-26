@@ -413,22 +413,7 @@
               <select
                 id="displayBeatSelect"
                 class="bg-[#12141c] text-white text-xs font-mono-timer rounded-md px-2 py-1 border border-white/15 max-w-[200px] sm:max-w-[230px] truncate cursor-pointer"
-              >
-                <optgroup data-i18n-label="display.groupBreaks" label="Teck-Zilla Breaks">
-                  <option value="break:zilla1">Afro Truffle B-Boy (117)</option>
-                  <option value="break:zilla2">Iron B-Boy (120)</option>
-                  <option value="break:zilla3">Open Up B-Boy (119)</option>
-                  <option value="break:zilla4">Dumebi&apos;s B-Boy (120)</option>
-                  <option value="break:zilla5">Radio B-Boy (117)</option>
-                  <option value="break:zilla6">Nothing but JB B-boys (120)</option>
-                </optgroup>
-                <optgroup data-i18n-label="display.groupSynth" label="Synth Grooves">
-                  <option value="synth:boombap">Synth: Boom-Bap</option>
-                  <option value="synth:footwork">Synth: Footwork</option>
-                  <option value="synth:apache">Synth: Bounce</option>
-                  <option value="synth:zilla">Synth: Zilla Funk</option>
-                </optgroup>
-              </select>
+              ></select>
               <button
                 id="displayNextBeatBtn"
                 type="button"
@@ -784,15 +769,15 @@
           </div>
         </section>
 
-        <!-- Built-In Web Audio Breakbeat Loop, Mixer & Custom Break Sampler -->
-        <section aria-label="Quick Break Loop and Audio Mixer" class="bg-[#12141c] border border-white/10 rounded-2xl p-4 space-y-3">
+        <!-- B-Boy Zilla Sound Station — Break Deck Mixer -->
+        <section aria-label="Break Deck Mixer" class="bg-[#12141c] border border-white/10 rounded-2xl p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
               <h2 data-i18n="audio.title" class="font-display text-2xl uppercase tracking-wider text-white leading-none">
-                Break Deck &amp; Mixer
+                Break Deck Mixer
               </h2>
               <p id="audioSourceLabel" class="text-[10px] font-mono-timer uppercase tracking-widest text-zinc-400 mt-1">
-                Web Audio Synth Drum Machine
+                B-Boy Zilla Sound Station
               </p>
             </div>
             <button
@@ -806,7 +791,7 @@
             </button>
           </div>
 
-          <!-- Built-In Teck-Zilla Break Loops -->
+          <!-- Built-In B-Boy Zilla Break Loops (rendered dynamically from js/config.js) -->
           <div class="space-y-1.5">
             <div class="flex items-center justify-between gap-2 text-[10px] font-mono-timer uppercase tracking-widest text-zinc-400">
               <span data-i18n="audio.builtInHeading">Teck-Zilla Break Loops</span>
@@ -822,45 +807,12 @@
                 Auto-Switch: OFF
               </button>
             </div>
-            <div class="grid grid-cols-2 gap-1.5" role="group" aria-label="Built-In Teck-Zilla Break Loops">
-              <button type="button" data-break="zilla1" title="Afro Truffle B-Boy (117 BPM)" class="builtin-break-btn pill-btn arcade-btn py-1.5 px-2 rounded-lg border text-left flex items-center justify-between gap-1">
-                <span class="text-[11px] font-mono-timer font-bold truncate">Afro Truffle B-Boy</span>
-                <span class="text-[9px] font-mono-timer opacity-75 shrink-0">117</span>
-              </button>
-              <button type="button" data-break="zilla2" title="Iron B-Boy (120 BPM)" class="builtin-break-btn pill-btn arcade-btn py-1.5 px-2 rounded-lg border text-left flex items-center justify-between gap-1">
-                <span class="text-[11px] font-mono-timer font-bold truncate">Iron B-Boy</span>
-                <span class="text-[9px] font-mono-timer opacity-75 shrink-0">120</span>
-              </button>
-              <button type="button" data-break="zilla3" title="Open Up B-Boy (119 BPM)" class="builtin-break-btn pill-btn arcade-btn py-1.5 px-2 rounded-lg border text-left flex items-center justify-between gap-1">
-                <span class="text-[11px] font-mono-timer font-bold truncate">Open Up B-Boy</span>
-                <span class="text-[9px] font-mono-timer opacity-75 shrink-0">119</span>
-              </button>
-              <button type="button" data-break="zilla4" title="Dumebi's B-Boy (120 BPM)" class="builtin-break-btn pill-btn arcade-btn py-1.5 px-2 rounded-lg border text-left flex items-center justify-between gap-1">
-                <span class="text-[11px] font-mono-timer font-bold truncate">Dumebi&apos;s B-Boy</span>
-                <span class="text-[9px] font-mono-timer opacity-75 shrink-0">120</span>
-              </button>
-              <button type="button" data-break="zilla5" title="Radio B-Boy (117 BPM)" class="builtin-break-btn pill-btn arcade-btn py-1.5 px-2 rounded-lg border text-left flex items-center justify-between gap-1">
-                <span class="text-[11px] font-mono-timer font-bold truncate">Radio B-Boy</span>
-                <span class="text-[9px] font-mono-timer opacity-75 shrink-0">117</span>
-              </button>
-              <button type="button" data-break="zilla6" title="Nothing but JB B-boys (120 BPM)" class="builtin-break-btn pill-btn arcade-btn py-1.5 px-2 rounded-lg border text-left flex items-center justify-between gap-1">
-                <span class="text-[11px] font-mono-timer font-bold truncate">Nothing but JB B-boys</span>
-                <span class="text-[9px] font-mono-timer opacity-75 shrink-0">120</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Synth Drum Grooves -->
-          <div class="space-y-1.5">
-            <div data-i18n="audio.synthHeading" class="text-[10px] font-mono-timer uppercase tracking-widest text-zinc-500">
-              Synth Drum Grooves
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-1.5" role="group" aria-label="Breakbeat Pattern">
-              <button type="button" data-pattern="boombap" class="beat-pattern-btn pill-btn arcade-btn py-1.5 rounded-lg border text-[11px] font-mono-timer">Boom-Bap</button>
-              <button type="button" data-pattern="footwork" class="beat-pattern-btn pill-btn arcade-btn py-1.5 rounded-lg border text-[11px] font-mono-timer">Footwork</button>
-              <button type="button" data-pattern="apache" class="beat-pattern-btn pill-btn arcade-btn py-1.5 rounded-lg border text-[11px] font-mono-timer">Bounce</button>
-              <button type="button" data-pattern="zilla" class="beat-pattern-btn pill-btn arcade-btn py-1.5 rounded-lg border text-[11px] font-mono-timer">Zilla Funk</button>
-            </div>
+            <div
+              id="builtInBreaksGrid"
+              class="smoke-scroll grid grid-cols-2 gap-1.5 max-h-52 overflow-y-auto pr-0.5"
+              role="group"
+              aria-label="Built-In B-Boy Zilla Break Loops"
+            ></div>
           </div>
 
           <!-- BPM slider + Tap Tempo -->
@@ -868,7 +820,7 @@
             <div class="flex items-center justify-between text-xs font-mono-timer">
               <label for="bpmSlider" data-i18n="audio.tempo" class="text-zinc-400">Tempo</label>
               <div class="flex items-center gap-2">
-                <span id="bpmValue" class="accent-text font-bold">110 BPM</span>
+                <span id="bpmValue" class="accent-text font-bold">117 BPM</span>
                 <button
                   id="tapTempoBtn"
                   type="button"
@@ -880,7 +832,7 @@
                 </button>
               </div>
             </div>
-            <input id="bpmSlider" type="range" min="80" max="145" value="110" class="w-full" />
+            <input id="bpmSlider" type="range" min="80" max="145" value="117" class="w-full" />
           </div>
 
           <!-- Dual Audio Mixer (SFX vs Break Volume) -->
@@ -901,21 +853,11 @@
             </div>
           </div>
 
-          <!-- Active Break Pitch / Speed Control (shown when a Teck-Zilla break is active) -->
-          <div id="sampleControlsBar" class="hidden pt-2 border-t border-white/10 space-y-1.5">
+          <!-- Active Break Pitch / Speed Control -->
+          <div id="sampleControlsBar" class="pt-2 border-t border-white/10 space-y-1.5">
             <div class="flex items-center justify-between text-[10px] font-mono-timer gap-2">
-              <span id="sampleNameLabel" class="accent-text truncate font-bold">Afro Truffle B-Boy</span>
-              <div class="flex items-center gap-2 shrink-0">
-                <span id="sampleRateValue" class="text-zinc-300">1.00x</span>
-                <button
-                  id="clearSampleBtn"
-                  type="button"
-                  data-i18n="audio.useSynth"
-                  class="arcade-btn px-2 py-0.5 rounded border border-white/20 text-[9px] font-mono-timer uppercase text-zinc-300 hover:border-white/40"
-                >
-                  Use Synth
-                </button>
-              </div>
+              <span id="sampleNameLabel" class="accent-text truncate font-bold">Afro Truffle B-Boy (117 BPM)</span>
+              <span id="sampleRateValue" class="text-zinc-300 shrink-0">1.00x</span>
             </div>
             <input
               id="sampleRateSlider"
