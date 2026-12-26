@@ -4,6 +4,9 @@
   const Config =
     (global.BBoyZilla && global.BBoyZilla.Config) ||
     (typeof require !== 'undefined' ? require('./config.js') : null);
+  const I18n =
+    (global.BBoyZilla && global.BBoyZilla.I18n) ||
+    (typeof require !== 'undefined' ? require('./i18n.js') : null);
 
   const {
     EPS,
@@ -105,10 +108,16 @@
     const smokeClockLeft = Math.round(
       clampNumber(src.smokeClockLeft, 0, DEFAULTS.smokeClockDuration, DEFAULTS.smokeClockDuration)
     );
+    const lang = I18n
+      ? typeof src.lang === 'string' && I18n.VALID_LANG_CODES.includes(src.lang)
+        ? src.lang
+        : I18n.detectBrowserLang()
+      : 'en';
 
     return {
       // User preferences (persisted)
       epIndex,
+      lang,
       mode,
       roundDuration,
       restDuration,
@@ -149,6 +158,7 @@
 
   function extractPersistableState(state) {
     return {
+      lang: state.lang,
       mode: state.mode,
       roundDuration: state.roundDuration,
       restDuration: state.restDuration,

@@ -65,7 +65,7 @@
           <h1 class="font-display text-3xl sm:text-4xl leading-none uppercase tracking-wider text-white">
             B-Boy <span class="accent-text">Zilla</span>
           </h1>
-          <p class="text-[11px] sm:text-xs font-mono-timer uppercase tracking-[0.2em] text-zinc-400">
+          <p data-i18n="app.subtitle" class="text-[11px] sm:text-xs font-mono-timer uppercase tracking-[0.2em] text-zinc-400">
             Cypher &amp; Battle Timer // Teck-Zilla &bull; str8buttah
           </p>
         </div>
@@ -73,13 +73,51 @@
 
       <!-- Header Utility Controls -->
       <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+        <!-- Language Toggle (EN / FR / ES) -->
+        <div
+          class="inline-flex items-center rounded-lg bg-[#161923] border border-white/15 p-0.5"
+          role="group"
+          aria-label="Language"
+        >
+          <button
+            type="button"
+            data-lang="en"
+            data-active="true"
+            aria-pressed="true"
+            title="English"
+            class="lang-btn pill-btn arcade-btn px-2 py-1.5 rounded-md border border-transparent text-[11px] font-mono-timer font-bold uppercase"
+          >
+            EN
+          </button>
+          <button
+            type="button"
+            data-lang="fr"
+            data-active="false"
+            aria-pressed="false"
+            title="Français"
+            class="lang-btn pill-btn arcade-btn px-2 py-1.5 rounded-md border border-transparent text-[11px] font-mono-timer font-bold uppercase"
+          >
+            FR
+          </button>
+          <button
+            type="button"
+            data-lang="es"
+            data-active="false"
+            aria-pressed="false"
+            title="Español"
+            class="lang-btn pill-btn arcade-btn px-2 py-1.5 rounded-md border border-transparent text-[11px] font-mono-timer font-bold uppercase"
+          >
+            ES
+          </button>
+        </div>
+
         <span
           id="offlineBadge"
           role="status"
           class="hidden items-center gap-1.5 px-2.5 py-2 rounded-lg bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[11px] font-mono-timer uppercase tracking-wider"
         >
           <span class="w-1.5 h-1.5 rounded-full bg-amber-400" aria-hidden="true"></span>
-          Offline Ready
+          <span data-i18n="header.offlineReady">Offline Ready</span>
         </span>
 
         <button
@@ -88,7 +126,7 @@
           class="hidden arcade-btn px-3 py-2 rounded-lg bg-[#161923] border accent-border accent-text hover:bg-white/5 text-xs font-mono-timer font-bold uppercase tracking-wider items-center gap-1.5"
           title="Install B-Boy Zilla App"
         >
-          <span>Install App</span>
+          <span data-i18n="header.installApp">Install App</span>
         </button>
 
         <button
@@ -101,7 +139,7 @@
           <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 accent-text" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
           </svg>
-          <span>Cypher Display</span>
+          <span data-i18n="header.cypherDisplay">Cypher Display</span>
         </button>
 
         <button
@@ -122,7 +160,7 @@
           rel="noopener noreferrer"
           class="arcade-btn px-3.5 py-2 rounded-lg accent-bg font-bold text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-lg hover:brightness-110"
         >
-          <span>Bandcamp EP</span>
+          <span data-i18n="header.bandcampEp">Bandcamp EP</span>
           <svg viewBox="0 0 24 24" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
             <path d="M7 17L17 7M7 7h10v10" />
           </svg>
@@ -136,7 +174,7 @@
       class="hide-in-display bg-[#12141c] border border-white/10 rounded-2xl p-3 flex flex-col gap-3"
     >
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-[11px] font-mono-timer uppercase tracking-widest text-zinc-400 px-1">
+        <span data-i18n="ep.selectorLabel" class="text-[11px] font-mono-timer uppercase tracking-widest text-zinc-400 px-1">
           Select EP Vibe / Theme
         </span>
         <button
@@ -171,7 +209,7 @@
           </picture>
           <span class="min-w-0 text-center sm:text-left">
             <span class="block font-display text-xl sm:text-2xl leading-none uppercase tracking-wider">Zilla I</span>
-            <span class="block text-[10px] font-mono-timer tracking-widest opacity-80 mt-0.5 truncate">Kaiju Green</span>
+            <span data-i18n="ep.vibe.zilla-1" class="block text-[10px] font-mono-timer tracking-widest opacity-80 mt-0.5 truncate">Kaiju Green</span>
           </span>
         </button>
 
@@ -195,7 +233,7 @@
           </picture>
           <span class="min-w-0 text-center sm:text-left">
             <span class="block font-display text-xl sm:text-2xl leading-none uppercase tracking-wider">Zilla II</span>
-            <span class="block text-[10px] font-mono-timer tracking-widest opacity-80 mt-0.5 truncate">Electric Purple</span>
+            <span data-i18n="ep.vibe.zilla-2" class="block text-[10px] font-mono-timer tracking-widest opacity-80 mt-0.5 truncate">Electric Purple</span>
           </span>
         </button>
 
@@ -219,7 +257,7 @@
           </picture>
           <span class="min-w-0 text-center sm:text-left">
             <span class="block font-display text-xl sm:text-2xl leading-none uppercase tracking-wider">Zilla III</span>
-            <span class="block text-[10px] font-mono-timer tracking-widest opacity-80 mt-0.5 truncate">Fiery Red</span>
+            <span data-i18n="ep.vibe.zilla-3" class="block text-[10px] font-mono-timer tracking-widest opacity-80 mt-0.5 truncate">Fiery Red</span>
           </span>
         </button>
       </div>
@@ -271,6 +309,7 @@
               href="https://str8buttah.bandcamp.com/album/b-boy-zilla-b-boy-breaks-ep"
               target="_blank"
               rel="noopener noreferrer"
+              data-i18n="ep.openBandcamp"
               class="arcade-btn px-3.5 py-2.5 rounded-lg border accent-border accent-text hover:bg-white/5 text-xs font-mono-timer font-bold uppercase tracking-wider"
             >
               Open Bandcamp ↗
@@ -300,6 +339,7 @@
         data-mode="solo"
         data-active="true"
         aria-selected="true"
+        data-i18n="mode.solo"
         class="mode-btn arcade-btn py-2.5 rounded-xl font-bold uppercase text-xs sm:text-sm tracking-wider"
       >
         Solo Lab
@@ -310,6 +350,7 @@
         data-mode="1v1"
         data-active="false"
         aria-selected="false"
+        data-i18n="mode.1v1"
         class="mode-btn arcade-btn py-2.5 rounded-xl font-bold uppercase text-xs sm:text-sm tracking-wider"
       >
         1v1 Battle
@@ -320,6 +361,7 @@
         data-mode="7tosmoke"
         data-active="false"
         aria-selected="false"
+        data-i18n="mode.7tosmoke"
         class="mode-btn arcade-btn py-2.5 rounded-xl font-bold uppercase text-xs sm:text-sm tracking-wider"
       >
         7-to-Smoke
@@ -361,6 +403,7 @@
                 id="displayPrevBeatBtn"
                 type="button"
                 aria-label="Previous beat"
+                data-i18n-title="display.prevBeat"
                 title="Previous Beat"
                 class="arcade-btn w-7 h-7 rounded-md bg-[#1a1e2b] hover:bg-white/10 border border-white/15 text-xs font-mono-timer text-zinc-200 flex items-center justify-center"
               >
@@ -371,7 +414,7 @@
                 id="displayBeatSelect"
                 class="bg-[#12141c] text-white text-xs font-mono-timer rounded-md px-2 py-1 border border-white/15 max-w-[200px] sm:max-w-[230px] truncate cursor-pointer"
               >
-                <optgroup label="Teck-Zilla Breaks">
+                <optgroup data-i18n-label="display.groupBreaks" label="Teck-Zilla Breaks">
                   <option value="break:zilla1">Afro Truffle B-Boy (117)</option>
                   <option value="break:zilla2">Iron B-Boy (120)</option>
                   <option value="break:zilla3">Open Up B-Boy (119)</option>
@@ -379,7 +422,7 @@
                   <option value="break:zilla5">Radio B-Boy (117)</option>
                   <option value="break:zilla6">Nothing but JB B-boys (120)</option>
                 </optgroup>
-                <optgroup label="Synth Grooves">
+                <optgroup data-i18n-label="display.groupSynth" label="Synth Grooves">
                   <option value="synth:boombap">Synth: Boom-Bap</option>
                   <option value="synth:footwork">Synth: Footwork</option>
                   <option value="synth:apache">Synth: Bounce</option>
@@ -391,6 +434,7 @@
                 id="displayNextBeatBtn"
                 type="button"
                 aria-label="Next beat"
+                data-i18n-title="display.nextBeat"
                 title="Next Beat"
                 class="arcade-btn w-7 h-7 rounded-md bg-[#1a1e2b] hover:bg-white/10 border border-white/15 text-xs font-mono-timer text-zinc-200 flex items-center justify-center"
               >
@@ -408,6 +452,7 @@
             <button
               id="exitCypherDisplayBtn"
               type="button"
+              data-i18n="display.exit"
               class="arcade-btn px-3.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/20 text-xs font-mono-timer font-bold uppercase tracking-wider text-white"
             >
               Exit Display [Esc]
@@ -445,6 +490,7 @@
             <button
               id="displayHolderWinBtn"
               type="button"
+              data-i18n="smoke.holderWinStage"
               class="arcade-btn flex-1 py-2 px-3 rounded-lg accent-bg text-xs font-mono-timer font-bold uppercase tracking-wider"
             >
               Holder Wins +1
@@ -452,6 +498,7 @@
             <button
               id="displayTieBtn"
               type="button"
+              data-i18n="smoke.tieStage"
               class="arcade-btn px-3 py-2 rounded-lg bg-[#1a1e2b] border border-white/20 text-xs font-mono-timer font-bold uppercase tracking-wider text-zinc-200"
             >
               Tie / Rotate
@@ -459,6 +506,7 @@
             <button
               id="displayChallengerWinBtn"
               type="button"
+              data-i18n="smoke.challengerWinStage"
               class="arcade-btn flex-1 py-2 px-3 rounded-lg bg-cyan-500/20 border border-cyan-400 text-cyan-200 text-xs font-mono-timer font-bold uppercase tracking-wider"
             >
               Challenger Wins +1
@@ -526,6 +574,7 @@
           <button
             id="resetBtn"
             type="button"
+            data-i18n="controls.reset"
             class="arcade-btn py-3.5 rounded-xl bg-[#1a1e2b] border border-white/15 hover:border-white/30 font-bold uppercase text-xs sm:text-sm tracking-wider text-zinc-200"
           >
             Reset
@@ -542,6 +591,7 @@
           <button
             id="skipBtn"
             type="button"
+            data-i18n="controls.skip"
             class="arcade-btn py-3.5 rounded-xl bg-[#1a1e2b] border border-white/15 hover:border-white/30 font-bold uppercase text-xs sm:text-sm tracking-wider text-zinc-200"
           >
             Skip / Next
@@ -550,7 +600,7 @@
 
         <!-- Duration Presets + Custom Duration -->
         <div class="hide-in-display flex flex-wrap items-center justify-center gap-2 mt-5" role="group" aria-label="Round Duration">
-          <span class="text-[11px] font-mono-timer uppercase tracking-widest text-zinc-500 mr-1">Round:</span>
+          <span data-i18n="controls.roundLabel" class="text-[11px] font-mono-timer uppercase tracking-widest text-zinc-500 mr-1">Round:</span>
           <button type="button" data-dur="30" class="dur-btn pill-btn arcade-btn px-3 py-1.5 rounded-lg border text-xs font-mono-timer">30s</button>
           <button type="button" data-dur="45" class="dur-btn pill-btn arcade-btn px-3 py-1.5 rounded-lg border text-xs font-mono-timer">45s</button>
           <button type="button" data-dur="60" class="dur-btn pill-btn arcade-btn px-3 py-1.5 rounded-lg border text-xs font-mono-timer">60s</button>
@@ -564,12 +614,14 @@
               min="10"
               max="300"
               step="5"
+              data-i18n-placeholder="controls.customPlaceholder"
               placeholder="Sec"
               class="w-16 px-2 py-1 rounded-lg bg-black/40 border border-white/15 text-xs font-mono-timer text-white text-center"
             />
             <button
               id="applyCustomDurBtn"
               type="button"
+              data-i18n="controls.set"
               class="arcade-btn px-2.5 py-1.5 rounded-lg border border-white/20 hover:border-white/40 bg-[#1a1e2b] text-[11px] font-mono-timer uppercase text-zinc-200"
             >
               Set
@@ -578,7 +630,7 @@
         </div>
 
         <!-- Keyboard Hint -->
-        <p class="hidden sm:block mt-4 text-[10px] font-mono-timer uppercase tracking-widest text-zinc-500">
+        <p data-i18n="controls.keysHint" class="hidden sm:block mt-4 text-[10px] font-mono-timer uppercase tracking-widest text-zinc-500">
           Keys: [Space] Start/Pause &bull; [N] Skip &bull; [R] Reset &bull; [M] Mute &bull; [B] Beat &bull; [F] Display
         </p>
       </section>
@@ -595,7 +647,7 @@
           <!-- Solo Rest Setting -->
           <div id="soloSettings" class="space-y-3">
             <div class="flex items-center justify-between text-xs font-mono-timer text-zinc-400">
-              <span>Rest Period</span>
+              <span data-i18n="settings.restPeriod">Rest Period</span>
               <span id="restValueLabel" class="text-white font-bold">15s</span>
             </div>
             <div class="grid grid-cols-4 gap-1.5" role="group" aria-label="Rest Period">
@@ -611,7 +663,7 @@
             <!-- Editable Dancer Names -->
             <div class="grid grid-cols-2 gap-2">
               <div class="space-y-1">
-                <label for="dancerAInput" class="block text-[10px] font-mono-timer uppercase dancer-a-text">● Dancer A</label>
+                <label for="dancerAInput" data-i18n="settings.dancerA" class="block text-[10px] font-mono-timer uppercase dancer-a-text">● Dancer A</label>
                 <input
                   id="dancerAInput"
                   type="text"
@@ -621,7 +673,7 @@
                 />
               </div>
               <div class="space-y-1">
-                <label for="dancerBInput" class="block text-[10px] font-mono-timer uppercase dancer-b-text">● Dancer B</label>
+                <label for="dancerBInput" data-i18n="settings.dancerB" class="block text-[10px] font-mono-timer uppercase dancer-b-text">● Dancer B</label>
                 <input
                   id="dancerBInput"
                   type="text"
@@ -634,19 +686,19 @@
 
             <div class="space-y-2">
               <div class="flex items-center justify-between text-xs font-mono-timer text-zinc-400">
-                <span>Rounds per Dancer</span>
+                <span data-i18n="settings.roundsPerDancer">Rounds per Dancer</span>
                 <span id="roundsPerDancerLabel" class="text-white font-bold">2</span>
               </div>
               <div class="grid grid-cols-3 gap-2" role="group" aria-label="Rounds per Dancer">
-                <button type="button" data-rounds="1" class="rounds-btn pill-btn arcade-btn py-2 rounded-lg border text-xs font-mono-timer font-bold">1 Round</button>
-                <button type="button" data-rounds="2" class="rounds-btn pill-btn arcade-btn py-2 rounded-lg border text-xs font-mono-timer font-bold">2 Rounds</button>
-                <button type="button" data-rounds="3" class="rounds-btn pill-btn arcade-btn py-2 rounded-lg border text-xs font-mono-timer font-bold">3 Rounds</button>
+                <button type="button" data-rounds="1" data-i18n="settings.round1" class="rounds-btn pill-btn arcade-btn py-2 rounded-lg border text-xs font-mono-timer font-bold">1 Round</button>
+                <button type="button" data-rounds="2" data-i18n="settings.round2" class="rounds-btn pill-btn arcade-btn py-2 rounded-lg border text-xs font-mono-timer font-bold">2 Rounds</button>
+                <button type="button" data-rounds="3" data-i18n="settings.round3" class="rounds-btn pill-btn arcade-btn py-2 rounded-lg border text-xs font-mono-timer font-bold">3 Rounds</button>
               </div>
             </div>
 
             <div class="space-y-2">
               <div class="flex items-center justify-between text-xs font-mono-timer text-zinc-400">
-                <span>Swap Countdown</span>
+                <span data-i18n="settings.swapCountdown">Swap Countdown</span>
                 <span id="swapValueLabel" class="text-white font-bold">10s</span>
               </div>
               <div class="grid grid-cols-3 gap-2" role="group" aria-label="Swap Countdown">
@@ -662,17 +714,17 @@
             <!-- 25-Minute Official Battle Clock -->
             <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-black/50 border border-white/10">
               <div>
-                <div class="text-[10px] font-mono-timer uppercase tracking-widest text-zinc-400">25-Min Battle Clock</div>
+                <div data-i18n="smoke.clockTitle" class="text-[10px] font-mono-timer uppercase tracking-widest text-zinc-400">25-Min Battle Clock</div>
                 <div id="smokeClockDisplay" class="font-mono-timer text-xl font-bold text-amber-300 leading-tight">25:00</div>
               </div>
               <div class="flex items-center gap-2">
                 <button id="resetSmokeClockBtn" type="button" class="text-[10px] font-mono-timer uppercase px-2 py-1 rounded border border-white/15 text-zinc-300 hover:border-white/35">
                   25:00
                 </button>
-                <button id="undoSmokeBtn" type="button" disabled class="text-[10px] font-mono-timer uppercase px-2 py-1 rounded border border-white/15 text-zinc-300 hover:border-white/35 disabled:opacity-30">
+                <button id="undoSmokeBtn" type="button" disabled data-i18n="smoke.undo" class="text-[10px] font-mono-timer uppercase px-2 py-1 rounded border border-white/15 text-zinc-300 hover:border-white/35 disabled:opacity-30">
                   Undo
                 </button>
-                <button id="resetScoresBtn" type="button" class="text-[10px] font-mono-timer uppercase text-red-400 hover:underline">
+                <button id="resetScoresBtn" type="button" data-i18n="smoke.reset" class="text-[10px] font-mono-timer uppercase text-red-400 hover:underline">
                   Reset
                 </button>
               </div>
@@ -685,12 +737,12 @@
             <div class="rounded-xl bg-black/40 border border-white/10 p-2.5 space-y-2">
               <div class="grid grid-cols-2 gap-2 text-center">
                 <div class="rounded-lg bg-black/50 border accent-border p-2">
-                  <div class="text-[9px] font-mono-timer uppercase tracking-widest accent-text">Champion / Holder</div>
+                  <div data-i18n="smoke.holderRole" class="text-[9px] font-mono-timer uppercase tracking-widest accent-text">Champion / Holder</div>
                   <div id="smokeHolderName" class="font-display text-xl leading-tight text-white truncate">Dancer 1</div>
                   <div id="smokeHolderScore" class="font-mono-timer text-xs font-bold accent-text">0 / 7</div>
                 </div>
                 <div class="rounded-lg bg-black/50 border border-cyan-500/50 p-2">
-                  <div class="text-[9px] font-mono-timer uppercase tracking-widest text-cyan-400">Challenger</div>
+                  <div data-i18n="smoke.challengerRole" class="text-[9px] font-mono-timer uppercase tracking-widest text-cyan-400">Challenger</div>
                   <div id="smokeChallengerName" class="font-display text-xl leading-tight text-white truncate">Dancer 2</div>
                   <div id="smokeChallengerScore" class="font-mono-timer text-xs font-bold text-cyan-300">0 / 7</div>
                 </div>
@@ -700,6 +752,7 @@
                 <button
                   id="smokeHolderWinBtn"
                   type="button"
+                  data-i18n="smoke.holderWin"
                   class="arcade-btn py-2 px-1.5 rounded-lg accent-bg text-[10px] font-mono-timer font-bold uppercase tracking-wider"
                 >
                   Holder +1
@@ -707,6 +760,7 @@
                 <button
                   id="smokeTieBtn"
                   type="button"
+                  data-i18n="smoke.tie"
                   class="arcade-btn py-2 px-1.5 rounded-lg bg-[#1a1e2b] border border-white/20 text-[10px] font-mono-timer font-bold uppercase tracking-wider text-zinc-200"
                 >
                   Tie
@@ -714,6 +768,7 @@
                 <button
                   id="smokeChallengerWinBtn"
                   type="button"
+                  data-i18n="smoke.challengerWin"
                   class="arcade-btn py-2 px-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400 text-cyan-200 text-[10px] font-mono-timer font-bold uppercase tracking-wider"
                 >
                   Chal +1
@@ -723,7 +778,7 @@
 
             <!-- Queue & Editable Roster -->
             <div class="flex items-center justify-between text-[10px] font-mono-timer uppercase tracking-widest text-zinc-500">
-              <span>Rotation Queue (Edit Names / Scores)</span>
+              <span data-i18n="smoke.queueHeading">Rotation Queue (Edit Names / Scores)</span>
               <span id="smokeBattlesCount">0 battles</span>
             </div>
             <div id="smokeBoard" class="smoke-scroll space-y-1.5 max-h-56 overflow-y-auto pr-1"></div>
@@ -734,7 +789,7 @@
         <section aria-label="Quick Break Loop and Audio Mixer" class="bg-[#12141c] border border-white/10 rounded-2xl p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h2 class="font-display text-2xl uppercase tracking-wider text-white leading-none">
+              <h2 data-i18n="audio.title" class="font-display text-2xl uppercase tracking-wider text-white leading-none">
                 Break Deck &amp; Mixer
               </h2>
               <p id="audioSourceLabel" class="text-[10px] font-mono-timer uppercase tracking-widest text-zinc-400 mt-1">
@@ -755,8 +810,8 @@
           <!-- Built-In Teck-Zilla Break Loops -->
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-[10px] font-mono-timer uppercase tracking-widest text-zinc-400">
-              <span>Teck-Zilla Break Loops</span>
-              <span class="accent-text">Auto-BPM</span>
+              <span data-i18n="audio.builtInHeading">Teck-Zilla Break Loops</span>
+              <span data-i18n="audio.autoBpm" class="accent-text">Auto-BPM</span>
             </div>
             <div class="grid grid-cols-2 gap-1.5" role="group" aria-label="Built-In Teck-Zilla Break Loops">
               <button type="button" data-break="zilla1" title="Afro Truffle B-Boy (117 BPM)" class="builtin-break-btn pill-btn arcade-btn py-1.5 px-2 rounded-lg border text-left flex items-center justify-between gap-1">
@@ -788,7 +843,7 @@
 
           <!-- Synth Drum Grooves -->
           <div class="space-y-1.5">
-            <div class="text-[10px] font-mono-timer uppercase tracking-widest text-zinc-500">
+            <div data-i18n="audio.synthHeading" class="text-[10px] font-mono-timer uppercase tracking-widest text-zinc-500">
               Synth Drum Grooves
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-1.5" role="group" aria-label="Breakbeat Pattern">
@@ -802,12 +857,13 @@
           <!-- BPM slider + Tap Tempo -->
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-xs font-mono-timer">
-              <label for="bpmSlider" class="text-zinc-400">Tempo</label>
+              <label for="bpmSlider" data-i18n="audio.tempo" class="text-zinc-400">Tempo</label>
               <div class="flex items-center gap-2">
                 <span id="bpmValue" class="accent-text font-bold">110 BPM</span>
                 <button
                   id="tapTempoBtn"
                   type="button"
+                  data-i18n="audio.tap"
                   class="arcade-btn px-2 py-0.5 rounded border accent-border accent-text hover:bg-white/10 text-[10px] font-mono-timer font-bold uppercase"
                   title="Tap rhythmically to match live DJ BPM"
                 >
@@ -822,14 +878,14 @@
           <div class="grid grid-cols-2 gap-3 pt-1">
             <div class="space-y-1">
               <div class="flex items-center justify-between text-[10px] font-mono-timer">
-                <label for="sfxVolSlider" class="text-zinc-400 uppercase">SFX Vol</label>
+                <label for="sfxVolSlider" data-i18n="audio.sfxVol" class="text-zinc-400 uppercase">SFX Vol</label>
                 <span id="sfxVolValue" class="text-zinc-200">85%</span>
               </div>
               <input id="sfxVolSlider" type="range" min="0" max="100" value="85" class="w-full" />
             </div>
             <div class="space-y-1">
               <div class="flex items-center justify-between text-[10px] font-mono-timer">
-                <label for="beatVolSlider" class="text-zinc-400 uppercase">Break Vol</label>
+                <label for="beatVolSlider" data-i18n="audio.beatVol" class="text-zinc-400 uppercase">Break Vol</label>
                 <span id="beatVolValue" class="text-zinc-200">80%</span>
               </div>
               <input id="beatVolSlider" type="range" min="0" max="100" value="80" class="w-full" />
@@ -843,6 +899,7 @@
               <button
                 id="loadSampleBtn"
                 type="button"
+                data-i18n="audio.loadSample"
                 class="arcade-btn flex-1 py-1.5 px-2.5 rounded-lg border border-white/15 bg-black/30 hover:border-white/35 text-[11px] font-mono-timer uppercase text-zinc-200"
               >
                 + Load Break Sample (MP3/WAV)
@@ -850,6 +907,7 @@
               <button
                 id="clearSampleBtn"
                 type="button"
+                data-i18n="audio.useSynth"
                 class="hidden arcade-btn py-1.5 px-2.5 rounded-lg border border-red-400/40 text-[10px] font-mono-timer uppercase text-red-300 hover:bg-red-500/10"
               >
                 Use Synth
@@ -882,17 +940,18 @@
         <section aria-label="Battle History Log" class="bg-[#12141c] border border-white/10 rounded-2xl p-4 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h2 class="font-display text-2xl uppercase tracking-wider text-white leading-none">
+              <h2 data-i18n="history.title" class="font-display text-2xl uppercase tracking-wider text-white leading-none">
                 Battle History
               </h2>
               <p class="text-[10px] font-mono-timer uppercase tracking-widest text-zinc-400 mt-1">
-                <span id="historyCountLabel">0 logged</span> &bull; <span id="historyTotalTimeLabel" class="accent-text">0s</span> cypher time
+                <span id="historyCountLabel">0 logged</span> &bull; <span id="historyTotalTimeLabel" class="accent-text">0s</span> <span data-i18n="history.cypherTime">cypher time</span>
               </p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
               <button
                 id="exportHistoryBtn"
                 type="button"
+                data-i18n="history.export"
                 class="text-[10px] font-mono-timer uppercase text-zinc-300 hover:underline"
                 title="Download history as JSON"
               >
@@ -901,6 +960,7 @@
               <button
                 id="clearHistoryBtn"
                 type="button"
+                data-i18n="history.clear"
                 class="text-[10px] font-mono-timer uppercase text-red-400 hover:underline"
               >
                 Clear
@@ -914,13 +974,14 @@
     </main>
 
     <!-- Footer -->
-    <footer class="hide-in-display text-center text-[11px] font-mono-timer text-zinc-500 pt-2 pb-4">
-      B-Boy Zilla Trilogy by <span class="text-zinc-300">Teck-Zilla / str8buttah</span> &bull; Offline-Ready Cypher &amp; Battle PWA
+    <footer data-i18n="app.footer" class="hide-in-display text-center text-[11px] font-mono-timer text-zinc-500 pt-2 pb-4">
+      B-Boy Zilla Trilogy by Teck-Zilla / str8buttah &bull; Offline-Ready Cypher &amp; Battle PWA
     </footer>
   </div>
 
   <!-- Modular Client-Side Scripts (works over both file:// and HTTP) -->
   <script defer src="js/config.js"></script>
+  <script defer src="js/i18n.js"></script>
   <script defer src="js/state.js"></script>
   <script defer src="js/audio.js"></script>
   <script defer src="js/timer.js"></script>

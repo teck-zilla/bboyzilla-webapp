@@ -1,7 +1,7 @@
 (function (global) {
   'use strict';
 
-  const { Config, State, AudioEngine, TimerEngine, UI, PWA } = global.BBoyZilla;
+  const { Config, I18n, State, AudioEngine, TimerEngine, UI, PWA } = global.BBoyZilla;
   const { EPS, BEAT_PATTERNS, BUILT_IN_BREAKS, DEFAULTS } = Config;
 
   function isEditableTarget(target) {
@@ -133,6 +133,25 @@
       ui.renderSmokeBoard(state, smokeHandlers);
       ui.renderTimer(state);
     }
+
+    // Language toggle (EN / FR / ES)
+    function setLanguage(langCode) {
+      state.lang = I18n ? I18n.normalizeLang(langCode) : 'en';
+      persist();
+      ui.renderLanguage(state);
+      ui.applyEPTheme(state);
+      ui.renderStreamCard(state);
+      ui.renderModeUI(state);
+      ui.renderSettingsPills(state);
+      ui.renderSmokeBoard(state, smokeHandlers);
+      ui.renderHistory(state);
+      ui.renderAudioControls(state, audio.isBeatPlaying());
+      ui.renderTimer(state);
+    }
+
+    els.langBtns.forEach((btn) => {
+      btn.addEventListener('click', () => setLanguage(btn.dataset.lang));
+    });
 
     // EP theme selection
     els.epBtns.forEach((btn) => {
@@ -329,7 +348,9 @@
       ui.renderSettingsPills(state);
       ui.renderAudioControls(state, audio.isBeatPlaying());
       if (els.audioSourceLabel) {
-        els.audioSourceLabel.textContent = `Loading ${track.label}...`;
+        els.audioSourceLabel.textContent = I18n
+          ? I18n.t(state.lang, 'audio.loading', { name: track.label })
+          : `Loading ${track.label}...`;
       }
 
       try {
@@ -348,7 +369,9 @@
         ui.renderAudioControls(state, false);
         if (els.audioSourceLabel) {
           const reason = err && err.message ? ` (${err.message})` : '';
-          els.audioSourceLabel.textContent = `Could not load ${track.label}${reason}`;
+          els.audioSourceLabel.textContent = I18n
+            ? I18n.t(state.lang, 'audio.loadError', { name: track.label, reason })
+            : `Could not load ${track.label}${reason}`;
         }
       }
     }
@@ -503,7 +526,9 @@
           ui.renderAudioControls(state, audio.isBeatPlaying());
         } catch (_) {
           if (els.audioSourceLabel) {
-            els.audioSourceLabel.textContent = 'Unsupported audio file — try MP3/WAV/OGG';
+            els.audioSourceLabel.textContent = I18n
+              ? I18n.t(state.lang, 'audio.unsupportedFile')
+              : 'Unsupported audio file — try MP3/WAV/OGG';
           }
         } finally {
           e.target.value = '';
@@ -644,6 +669,7 @@
     }
 
     // Initial render
+    ui.renderLanguage(state);
     ui.applyEPTheme(state);
     ui.renderStreamCard(state);
     ui.renderModeUI(state);

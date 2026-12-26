@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(import.meta.dirname, '..');
 const Config = require('../js/config.js');
+const I18n = require('../js/i18n.js');
 const State = require('../js/state.js');
 const AudioEngine = require('../js/audio.js');
 const TimerEngine = require('../js/timer.js');
@@ -408,5 +409,37 @@ test('computeLoopBounds trims MP3 leading/trailing silence and snaps to exact 8-
     getChannelData: () => new Float32Array(sr)
   };
   assert.deepEqual(AudioEngine.computeLoopBounds(silent), { loopStart: 0, loopEnd: 1 });
+});
+
+test('i18n has 100% EN/FR/ES key parity, valid HTML data-i18n keys, interpolation, and persistence', () => {
+  const enKeys = Object.keys(I18n.TRANSLATIONS.en).sort();
+  for (const code of ['fr', 'es']) {
+    const keys = Object.keys(I18n.TRANSLATIONS[code]).sort();
+    assert.deepEqual(keys, enKeys, `Translation keys mismatch for locale "${code}"`);
+  }
+
+  // Verify every data-i18n* attribute in index.html maps to a real key
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const htmlKeys = [
+    ...html.matchAll(/data-i18n(?:-(?:placeholder|title|label))?="([^"]+)"/g)
+  ].map((m) => m[1]);
+  assert.ok(htmlKeys.length >= 25, 'Expected data-i18n hooks in index.html');
+  for (const key of htmlKeys) {
+    assert.ok(
+      Object.prototype.hasOwnProperty.call(I18n.TRANSLATIONS.en, key),
+      `Missing i18n key referenced in index.html: ${key}`
+    );
+  }
+
+  // Interpolation & locale detection
+  assert.equal(I18n.t('fr', 'timer.labRound', { round: 3 }), 'LAB — PASSAGE 3');
+  assert.equal(I18n.t('es', 'timer.labRound', { round: 3 }), 'LAB — RONDA 3');
+  assert.equal(I18n.detectBrowserLang({ languages: ['fr-CA', 'en-US'] }), 'fr');
+  assert.equal(I18n.detectBrowserLang({ language: 'es-MX' }), 'es');
+  assert.equal(I18n.detectBrowserLang({ language: 'ja-JP' }), 'en');
+
+  // State persistence preserves chosen language
+  const restored = State.createInitialState({ lang: 'fr' });
+  assert.equal(restored.lang, 'fr');
 });
 

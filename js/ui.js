@@ -4,6 +4,9 @@
   const Config =
     (global.BBoyZilla && global.BBoyZilla.Config) ||
     (typeof require !== 'undefined' ? require('./config.js') : null);
+  const I18n =
+    (global.BBoyZilla && global.BBoyZilla.I18n) ||
+    (typeof require !== 'undefined' ? require('./i18n.js') : null);
   const State =
     (global.BBoyZilla && global.BBoyZilla.State) ||
     (typeof require !== 'undefined' ? require('./state.js') : null);
@@ -17,13 +20,10 @@
     getHistoryStats
   } = State;
 
-  const BASE_TITLE = 'B-Boy Zilla — Cypher & Battle Timer';
-
-  const MODE_LABELS = {
-    solo: 'Solo Lab',
-    '1v1': '1v1 Battle',
-    '7tosmoke': '7-to-Smoke'
-  };
+  function tr(state, key, vars) {
+    if (!I18n) return key;
+    return I18n.t(state && state.lang ? state.lang : 'en', key, vars);
+  }
 
   function formatTimestamp(ms) {
     try {
@@ -132,6 +132,7 @@
       clearHistoryBtn: doc.getElementById('clearHistoryBtn'),
       historyList: doc.getElementById('historyList'),
       epBackdropLayers: doc.querySelectorAll('.ep-backdrop-layer'),
+      langBtns: doc.querySelectorAll('.lang-btn'),
       epBtns: doc.querySelectorAll('.ep-btn'),
       modeBtns: doc.querySelectorAll('.mode-btn'),
       durBtns: doc.querySelectorAll('.dur-btn'),
@@ -155,11 +156,22 @@
       lastRenderedEmbedKey = null;
     }
 
-    function renderBandcampEmbed(ep) {
+    function renderLanguage(state) {
+      if (I18n) {
+        I18n.applyDOMTranslations(doc, state.lang);
+      }
+      els.langBtns.forEach((btn) => {
+        const active = btn.dataset.lang === state.lang;
+        btn.dataset.active = String(active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+
+    function renderBandcampEmbed(ep, state) {
       if (!els.bandcampIframeContainer) return;
       const isOnline = typeof navigator === 'undefined' ? true : navigator.onLine !== false;
       const hasRealId = Boolean(ep.albumId) && !ep.albumId.startsWith('PLACEHOLDER_');
-      const embedKey = `${ep.id}:${isOnline ? 'online' : 'offline'}`;
+      const embedKey = `${ep.id}:${isOnline ? 'online' : 'offline'}:${state ? state.lang : 'en'}`;
 
       if (lastRenderedEmbedKey === embedKey) return;
       lastRenderedEmbedKey = embedKey;
@@ -169,8 +181,7 @@
 
       if (els.embedStatusNote) {
         if (!isOnline) {
-          els.embedStatusNote.textContent =
-            'Offline mode active — Bandcamp streaming will reconnect automatically when online.';
+          els.embedStatusNote.textContent = tr(state, 'ep.offlineNote');
           els.embedStatusNote.classList.remove('hidden');
         } else if (!hasRealId) {
           els.embedStatusNote.textContent =
@@ -232,7 +243,7 @@
         'absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap px-3 py-1 rounded-full border border-white/20 bg-black/80 text-[10px] font-mono-timer text-zinc-200 backdrop-blur-sm';
       badge.textContent = isOnline
         ? 'Standard Embed Layout (350 × 470)'
-        : 'Offline • Built-In Break Deck Ready';
+        : tr(state, 'ep.offlineBadge');
 
       artFrame.appendChild(picture);
       artFrame.appendChild(badge);
@@ -241,7 +252,7 @@
       caption.className = 'text-[11px] font-mono-timer text-zinc-400';
       caption.textContent = isOnline
         ? `Ready for ${ep.name} live Bandcamp player.`
-        : `You are offline. Use the Break Deck or load a local MP3/WAV break while offline.`;
+        : tr(state, 'ep.offlineCaption');
 
       const cta = doc.createElement('a');
       cta.href = ep.url;
@@ -251,7 +262,7 @@
         'arcade-btn w-full py-2.5 rounded-lg font-mono-timer font-bold text-xs uppercase tracking-wider text-center';
       cta.style.backgroundColor = ep.primary;
       cta.style.color = ep.contrastText;
-      cta.textContent = 'Open EP on Bandcamp ↗';
+      cta.textContent = tr(state, 'ep.openOnBandcamp');
 
       wrapper.appendChild(artFrame);
       wrapper.appendChild(caption);
@@ -265,17 +276,19 @@
       els.bandcampStreamCard.classList.toggle('hidden', !state.streamCardOpen);
       els.bandcampStreamCard.classList.toggle('flex', state.streamCardOpen);
       els.toggleStreamCardBtn.textContent = state.streamCardOpen
-        ? 'Hide Bandcamp Stream Card ▴'
-        : 'Show Bandcamp Stream Card ▾';
+        ? tr(state, 'ep.hideStreamCard')
+        : tr(state, 'ep.showStreamCard');
       els.toggleStreamCardBtn.setAttribute('aria-expanded', String(state.streamCardOpen));
 
       els.bandcampEmbedWrapper.classList.toggle('hidden', !state.embedOpen);
       els.bandcampEmbedWrapper.classList.toggle('flex', state.embedOpen);
-      els.toggleEmbedBtn.textContent = state.embedOpen ? 'Hide Player ▴' : 'Show Player ▾';
+      els.toggleEmbedBtn.textContent = state.embedOpen
+        ? tr(state, 'ep.hidePlayer')
+        : tr(state, 'ep.showPlayer');
       els.toggleEmbedBtn.setAttribute('aria-expanded', String(state.embedOpen));
 
       if (state.streamCardOpen && state.embedOpen) {
-        renderBandcampEmbed(ep);
+        renderBandcampEmbed(ep, state);
       }
     }
 
@@ -290,7 +303,7 @@
       els.headerBandcampLink.href = ep.url;
       els.cardBandcampLink.href = ep.url;
       els.epTitle.textContent = ep.name;
-      els.epDescription.textContent = ep.desc;
+      els.epDescription.textContent = tr(state, `ep.desc.${ep.id}`);
 
       if (els.epCoverWebp && ep.coverWebp) {
         els.epCoverWebp.srcset = ep.coverWebp;
@@ -305,7 +318,7 @@
         els.displayEpCover.src = ep.cover;
       }
       if (els.displayEpLabel) {
-        els.displayEpLabel.textContent = `${ep.short} • ${ep.vibe} // Teck-Zilla`;
+        els.displayEpLabel.textContent = `${ep.short} • ${tr(state, `ep.vibe.${ep.id}`)} // Teck-Zilla`;
       }
 
       els.epBackdropLayers.forEach((layer) => {
@@ -320,7 +333,7 @@
       });
 
       if (state.streamCardOpen && state.embedOpen) {
-        renderBandcampEmbed(ep);
+        renderBandcampEmbed(ep, state);
       }
 
       renderTimer(state);
@@ -337,15 +350,10 @@
       els.battleSettings.classList.toggle('hidden', state.mode !== '1v1');
       els.smokeSettings.classList.toggle('hidden', state.mode !== '7tosmoke');
 
-      const titles = {
-        solo: 'Solo Lab Settings',
-        '1v1': '1v1 Battle Settings',
-        '7tosmoke': '7-to-Smoke Queue'
-      };
-      els.modeSettingsTitle.textContent = titles[state.mode] || 'Settings';
+      els.modeSettingsTitle.textContent = tr(state, `settings.title.${state.mode}`);
 
       if (els.displayModeLabel) {
-        els.displayModeLabel.textContent = MODE_LABELS[state.mode] || 'Cypher';
+        els.displayModeLabel.textContent = tr(state, `mode.${state.mode}`);
       }
 
       renderStageMatchup(state);
@@ -372,12 +380,12 @@
       els.stageMatchupBar.classList.add('flex');
 
       if (state.mode === '1v1') {
-        els.stageLeftRole.textContent = 'Dancer A';
+        els.stageLeftRole.textContent = tr(state, 'settings.dancerALabel');
         els.stageLeftRole.className = 'text-[10px] font-mono-timer uppercase tracking-widest dancer-a-text';
         els.stageLeftName.textContent = state.dancerAName;
         els.stageLeftScore.classList.add('hidden');
 
-        els.stageRightRole.textContent = 'Dancer B';
+        els.stageRightRole.textContent = tr(state, 'settings.dancerBLabel');
         els.stageRightRole.className = 'text-[10px] font-mono-timer uppercase tracking-widest dancer-b-text';
         els.stageRightName.textContent = state.dancerBName;
         els.stageRightScore.classList.add('hidden');
@@ -401,13 +409,13 @@
       const champion = getSmokeChampion(state);
 
       if (holder && challenger) {
-        els.stageLeftRole.textContent = 'Champion / Holder';
+        els.stageLeftRole.textContent = tr(state, 'smoke.holderRole');
         els.stageLeftRole.className = 'text-[10px] font-mono-timer uppercase tracking-widest accent-text';
         els.stageLeftName.textContent = holder.name;
         els.stageLeftScore.textContent = `${holder.score}/${DEFAULTS.targetSmokeScore}`;
         els.stageLeftScore.classList.remove('hidden');
 
-        els.stageRightRole.textContent = 'Challenger';
+        els.stageRightRole.textContent = tr(state, 'smoke.challengerRole');
         els.stageRightRole.className = 'text-[10px] font-mono-timer uppercase tracking-widest text-cyan-400';
         els.stageRightName.textContent = challenger.name;
         els.stageRightScore.textContent = `${challenger.score}/${DEFAULTS.targetSmokeScore}`;
@@ -425,7 +433,9 @@
       els.displaySmokeJudgeBar.classList.toggle('flex', showStageJudge);
 
       if (upNext.length > 0) {
-        els.stageUpNextText.textContent = `Up Next: ${upNext.join('  →  ')}`;
+        els.stageUpNextText.textContent = tr(state, 'timer.upNextLineup', {
+          names: upNext.join('  →  ')
+        });
         els.stageUpNextText.classList.remove('hidden');
       } else {
         els.stageUpNextText.classList.add('hidden');
@@ -498,7 +508,9 @@
         } else if (state.customSampleName) {
           if (els.displayCustomBeatOption) {
             els.displayCustomBeatOption.hidden = false;
-            els.displayCustomBeatOption.textContent = `Sample: ${state.customSampleName}`;
+            els.displayCustomBeatOption.textContent = tr(state, 'display.customSample', {
+              name: state.customSampleName
+            });
           }
           els.displayBeatSelect.value = 'custom';
         } else {
@@ -549,25 +561,35 @@
       }
 
       if (els.smokeBattlesCount) {
-        els.smokeBattlesCount.textContent = `${state.smokeBattlesDecided} ${
-          state.smokeBattlesDecided === 1 ? 'battle' : 'battles'
-        }`;
+        els.smokeBattlesCount.textContent = tr(state, 'smoke.battleCount', {
+          count: state.smokeBattlesDecided,
+          unit:
+            state.smokeBattlesDecided === 1
+              ? tr(state, 'smoke.battleSingular')
+              : tr(state, 'smoke.battlePlural')
+        });
       }
 
       if (els.smokeWinnerBanner) {
         if (champ) {
-          els.smokeWinnerBanner.textContent = `👑 ${champ.winner.name} wins 7-to-Smoke (7 pts)!`;
+          els.smokeWinnerBanner.textContent = tr(state, 'smoke.winner7', {
+            name: champ.winner.name
+          });
           els.smokeWinnerBanner.classList.remove('hidden');
         } else if (clockExpired) {
           const { leader, tied, leaders } = getSmokeLeader(state);
           if (!leader) {
-            els.smokeWinnerBanner.textContent = '25:00 TIME UP — No points scored.';
+            els.smokeWinnerBanner.textContent = tr(state, 'smoke.timeUpNone');
           } else if (tied) {
-            els.smokeWinnerBanner.textContent = `25:00 TIEBREAKER: ${leaders
-              .map((d) => d.name)
-              .join(' vs ')} (${leader.score} pts)`;
+            els.smokeWinnerBanner.textContent = tr(state, 'smoke.timeUpTie', {
+              names: leaders.map((d) => d.name).join(' vs '),
+              score: leader.score
+            });
           } else {
-            els.smokeWinnerBanner.textContent = `👑 25:00 WINNER: ${leader.name} (${leader.score} pts)!`;
+            els.smokeWinnerBanner.textContent = tr(state, 'smoke.timeUpWinner', {
+              name: leader.name,
+              score: leader.score
+            });
           }
           els.smokeWinnerBanner.classList.remove('hidden');
         } else {
@@ -579,7 +601,12 @@
 
       state.smokeDancers.forEach((dancer, idx) => {
         const isWinner = dancer.score >= DEFAULTS.targetSmokeScore;
-        const roleLabel = idx === 0 ? 'CHAMP' : idx === 1 ? 'CHAL' : `#${idx + 1}`;
+        const roleLabel =
+          idx === 0
+            ? tr(state, 'smoke.champBadge')
+            : idx === 1
+            ? tr(state, 'smoke.chalBadge')
+            : `#${idx + 1}`;
         const roleClass =
           idx === 0
             ? 'accent-bg font-bold'
@@ -670,7 +697,9 @@
     function renderHistory(state) {
       if (!els.historyList) return;
       const stats = getHistoryStats(state);
-      els.historyCountLabel.textContent = `${stats.totalEntries} logged`;
+      els.historyCountLabel.textContent = tr(state, 'history.logged', {
+        count: stats.totalEntries
+      });
       els.historyTotalTimeLabel.textContent = formatDurationSummary(stats.totalDurationSec);
 
       clearElement(els.historyList);
@@ -678,7 +707,7 @@
       if (state.history.length === 0) {
         const empty = doc.createElement('p');
         empty.className = 'text-[11px] font-mono-timer text-zinc-500 text-center py-3';
-        empty.textContent = 'Completed lab rounds, 1v1 battles, and 7-to-Smoke results will log here.';
+        empty.textContent = tr(state, 'history.empty');
         els.historyList.appendChild(empty);
         return;
       }
@@ -710,7 +739,10 @@
 
         const dur = doc.createElement('span');
         dur.className = 'accent-text shrink-0';
-        dur.textContent = item.durationSec > 0 ? formatDurationSummary(item.durationSec) : MODE_LABELS[item.mode] || '';
+        dur.textContent =
+          item.durationSec > 0
+            ? formatDurationSummary(item.durationSec)
+            : tr(state, `mode.${item.mode}`);
 
         bottomRow.appendChild(detail);
         bottomRow.appendChild(dur);
@@ -723,10 +755,12 @@
 
     function renderAudioControls(state, beatPlaying) {
       els.muteIcon.textContent = state.muted ? '🔇' : '🔊';
-      els.muteLabel.textContent = state.muted ? 'SFX MUTED' : 'SFX ON';
+      els.muteLabel.textContent = state.muted
+        ? tr(state, 'header.sfxMuted')
+        : tr(state, 'header.sfxOn');
       els.muteBtn.setAttribute('aria-pressed', String(state.muted));
 
-      const beatText = beatPlaying ? 'Stop Beat' : 'Play Beat';
+      const beatText = beatPlaying ? tr(state, 'audio.stopBeat') : tr(state, 'audio.playBeat');
       [els.beatToggleBtn, els.displayBeatBtn].forEach((btn) => {
         if (!btn) return;
         btn.textContent = beatText;
@@ -737,10 +771,10 @@
       const hasSample = Boolean(state.customSampleName || state.activeBreakId);
       if (els.audioSourceLabel) {
         els.audioSourceLabel.textContent = state.activeBreakId
-          ? 'Teck-Zilla Built-In Break Loop'
+          ? tr(state, 'audio.sourceBuiltIn')
           : state.customSampleName
-          ? 'Custom Break Sample Deck'
-          : 'Web Audio Synth Drum Machine';
+          ? tr(state, 'audio.sourceCustom')
+          : tr(state, 'audio.sourceSynth');
       }
       if (els.clearSampleBtn) {
         els.clearSampleBtn.classList.toggle('hidden', !hasSample);
@@ -773,40 +807,54 @@
       els.timerWrapper.classList.toggle('warning-pulse', isWarning);
 
       let ringColor = 'var(--accent-primary)';
-      let bannerText = 'READY';
-      let subText = state.isRunning ? 'Go!' : 'Press Start';
+      let bannerText = tr(state, 'timer.ready');
+      let subText = state.isRunning ? tr(state, 'timer.go') : tr(state, 'timer.pressStart');
 
       const activeBattleName = state.activeDancer === 'A' ? state.dancerAName : state.dancerBName;
       const nextBattleName = state.activeDancer === 'A' ? state.dancerBName : state.dancerAName;
 
       if (state.phase === 'ready') {
-        bannerText = 'READY';
+        bannerText = tr(state, 'timer.ready');
         if (state.mode === '1v1') {
-          subText = `${state.roundsPerDancer} ${
-            state.roundsPerDancer === 1 ? 'Round' : 'Rounds'
-          } Each • Press Start`;
+          subText = tr(state, 'timer.roundsEachStart', {
+            count: state.roundsPerDancer,
+            unit:
+              state.roundsPerDancer === 1
+                ? tr(state, 'timer.roundSingular')
+                : tr(state, 'timer.roundPlural')
+          });
         } else if (state.mode === '7tosmoke') {
-          subText = `25:00 Clock: ${formatTime(state.smokeClockLeft)}`;
+          subText = tr(state, 'timer.clockLabel', {
+            time: formatTime(state.smokeClockLeft)
+          });
         }
       } else if (state.phase === 'done') {
-        bannerText = 'TIME! / BATTLE DONE';
+        bannerText = tr(state, 'timer.done');
         ringColor = 'var(--danger)';
-        subText = 'Hit Reset to run it back';
+        subText = tr(state, 'timer.hitReset');
       } else if (state.phase === 'rest') {
-        bannerText = 'REST';
+        bannerText = tr(state, 'timer.rest');
         ringColor = 'var(--rest-color)';
-        subText = `Next: Round ${state.currentRound + 1}`;
+        subText = tr(state, 'timer.nextRound', { round: state.currentRound + 1 });
       } else if (state.phase === 'swap') {
-        bannerText = 'SWAP!';
+        bannerText = tr(state, 'timer.swap');
         ringColor = 'var(--swap-color)';
         const nextRound =
           state.activeDancer === 'B' ? state.currentRound + 1 : state.currentRound;
-        subText = `Up next: ${nextBattleName} (Rd ${nextRound}/${state.roundsPerDancer})`;
+        subText = tr(state, 'timer.upNextBattle', {
+          dancer: nextBattleName,
+          round: nextRound,
+          total: state.roundsPerDancer
+        });
       } else if (state.phase === 'work') {
         if (state.mode === 'solo') {
-          bannerText = `LAB — ROUND ${state.currentRound}`;
+          bannerText = tr(state, 'timer.labRound', { round: state.currentRound });
         } else if (state.mode === '1v1') {
-          bannerText = `${activeBattleName} — RD ${state.currentRound}/${state.roundsPerDancer}`;
+          bannerText = tr(state, 'timer.battleBanner', {
+            dancer: activeBattleName,
+            round: state.currentRound,
+            total: state.roundsPerDancer
+          });
           ringColor = state.activeDancer === 'A' ? 'var(--dancer-a)' : 'var(--dancer-b)';
         } else {
           const holder = state.smokeDancers[0];
@@ -814,9 +862,13 @@
           bannerText =
             holder && challenger
               ? `${holder.name} VS ${challenger.name}`
-              : `SMOKE ROUND ${state.currentRound}`;
+              : tr(state, 'timer.smokeRound', { round: state.currentRound });
         }
-        subText = isWarning ? 'WRAP IT UP!' : state.isRunning ? 'In the cypher' : 'Paused';
+        subText = isWarning
+          ? tr(state, 'timer.wrapUp')
+          : state.isRunning
+          ? tr(state, 'timer.inCypher')
+          : tr(state, 'timer.paused');
       }
 
       if (isWarning) {
@@ -828,10 +880,10 @@
       els.phaseBanner.style.borderColor = ringColor;
       els.subStatus.textContent = subText;
       els.startPauseBtn.textContent = state.isRunning
-        ? 'Pause'
+        ? tr(state, 'controls.pause')
         : state.phase === 'done'
-        ? 'Restart'
-        : 'Start';
+        ? tr(state, 'controls.restart')
+        : tr(state, 'controls.start');
 
       if (state.mode === '7tosmoke') {
         if (els.smokeClockDisplay) {
@@ -844,12 +896,15 @@
 
       renderStageMatchup(state);
 
-      doc.title = state.isRunning ? `${formatted} • ${bannerText} | B-Boy Zilla` : BASE_TITLE;
+      doc.title = state.isRunning
+        ? `${formatted} • ${bannerText} | B-Boy Zilla`
+        : tr(state, 'app.baseTitle');
     }
 
     return {
       els,
       invalidateEmbed,
+      renderLanguage,
       applyEPTheme,
       renderStreamCard,
       renderModeUI,

@@ -1,4 +1,4 @@
-const APP_CACHE = 'bboyzilla-app-v10';
+const APP_CACHE = 'bboyzilla-app-v11';
 const FONT_CACHE = 'bboyzilla-fonts-v1';
 
 const APP_SHELL_ASSETS = [
@@ -9,6 +9,7 @@ const APP_SHELL_ASSETS = [
   './css/tailwind.css',
   './css/styles.css',
   './js/config.js',
+  './js/i18n.js',
   './js/state.js',
   './js/audio.js',
   './js/timer.js',
