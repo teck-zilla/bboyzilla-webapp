@@ -428,7 +428,6 @@
                   <option value="synth:apache">Synth: Bounce</option>
                   <option value="synth:zilla">Synth: Zilla Funk</option>
                 </optgroup>
-                <option id="displayCustomBeatOption" value="custom" hidden>Custom Sample</option>
               </select>
               <button
                 id="displayNextBeatBtn"
@@ -809,9 +808,19 @@
 
           <!-- Built-In Teck-Zilla Break Loops -->
           <div class="space-y-1.5">
-            <div class="flex items-center justify-between text-[10px] font-mono-timer uppercase tracking-widest text-zinc-400">
+            <div class="flex items-center justify-between gap-2 text-[10px] font-mono-timer uppercase tracking-widest text-zinc-400">
               <span data-i18n="audio.builtInHeading">Teck-Zilla Break Loops</span>
-              <span data-i18n="audio.autoBpm" class="accent-text">Auto-BPM</span>
+              <button
+                id="autoSwitchBreakBtn"
+                type="button"
+                data-active="false"
+                aria-pressed="false"
+                data-i18n-title="audio.autoSwitchTitle"
+                title="Automatically drop the next Teck-Zilla break on each new round"
+                class="pill-btn arcade-btn px-2 py-0.5 rounded border text-[9px] font-mono-timer font-bold uppercase tracking-wider shrink-0"
+              >
+                Auto-Switch: OFF
+              </button>
             </div>
             <div class="grid grid-cols-2 gap-1.5" role="group" aria-label="Built-In Teck-Zilla Break Loops">
               <button type="button" data-break="zilla1" title="Afro Truffle B-Boy (117 BPM)" class="builtin-break-btn pill-btn arcade-btn py-1.5 px-2 rounded-lg border text-left flex items-center justify-between gap-1">
@@ -892,35 +901,31 @@
             </div>
           </div>
 
-          <!-- Custom Break Sample Loader -->
-          <div class="pt-2 border-t border-white/10 space-y-2">
-            <input id="sampleFileInput" type="file" accept="audio/*" class="hidden" />
-            <div class="flex items-center justify-between gap-2">
-              <button
-                id="loadSampleBtn"
-                type="button"
-                data-i18n="audio.loadSample"
-                class="arcade-btn flex-1 py-1.5 px-2.5 rounded-lg border border-white/15 bg-black/30 hover:border-white/35 text-[11px] font-mono-timer uppercase text-zinc-200"
-              >
-                + Load Break Sample (MP3/WAV)
-              </button>
-              <button
-                id="clearSampleBtn"
-                type="button"
-                data-i18n="audio.useSynth"
-                class="hidden arcade-btn py-1.5 px-2.5 rounded-lg border border-red-400/40 text-[10px] font-mono-timer uppercase text-red-300 hover:bg-red-500/10"
-              >
-                Use Synth
-              </button>
-            </div>
-
-            <div id="sampleControlsBar" class="hidden space-y-1.5 rounded-lg bg-black/40 border border-white/10 p-2">
-              <div class="flex items-center justify-between text-[10px] font-mono-timer gap-2">
-                <span id="sampleNameLabel" class="accent-text truncate font-bold">Loaded break</span>
-                <span id="sampleRateValue" class="text-zinc-300 shrink-0">1.00x</span>
+          <!-- Active Break Pitch / Speed Control (shown when a Teck-Zilla break is active) -->
+          <div id="sampleControlsBar" class="hidden pt-2 border-t border-white/10 space-y-1.5">
+            <div class="flex items-center justify-between text-[10px] font-mono-timer gap-2">
+              <span id="sampleNameLabel" class="accent-text truncate font-bold">Afro Truffle B-Boy</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <span id="sampleRateValue" class="text-zinc-300">1.00x</span>
+                <button
+                  id="clearSampleBtn"
+                  type="button"
+                  data-i18n="audio.useSynth"
+                  class="arcade-btn px-2 py-0.5 rounded border border-white/20 text-[9px] font-mono-timer uppercase text-zinc-300 hover:border-white/40"
+                >
+                  Use Synth
+                </button>
               </div>
-              <input id="sampleRateSlider" type="range" min="85" max="115" value="100" aria-label="Sample playback speed" class="w-full" />
             </div>
+            <input
+              id="sampleRateSlider"
+              type="range"
+              min="85"
+              max="115"
+              value="100"
+              aria-label="Break pitch and speed"
+              class="w-full"
+            />
           </div>
 
           <!-- Visual Beat Step Indicator -->

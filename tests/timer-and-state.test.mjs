@@ -443,3 +443,47 @@ test('i18n has 100% EN/FR/ES key parity, valid HTML data-i18n keys, interpolatio
   assert.equal(restored.lang, 'fr');
 });
 
+test('Auto-Switch Break Each Round cycles breaks cleanly and local file uploader is removed', () => {
+  // Cycles cleanly across all 6 breaks without repeating
+  assert.equal(State.pickNextBreakId(null), 'zilla1');
+  assert.equal(State.pickNextBreakId('zilla1'), 'zilla2');
+  assert.equal(State.pickNextBreakId('zilla6'), 'zilla1');
+
+  // Persists autoSwitchBreak preference
+  const state = State.createInitialState({ autoSwitchBreak: true, mode: 'solo', roundDuration: 10, restDuration: 10 });
+  assert.equal(state.autoSwitchBreak, true);
+
+  // TimerEngine fires onWorkRoundStart when entering Round 2 from rest
+  let fakeNow = 1000;
+  const startedRounds = [];
+  const engine = TimerEngine.createTimerEngine({
+    state,
+    audio: { ensureContext: () => {}, playStartAirhorn: () => {}, playEndBuzzer: () => {}, playCountdownBeep: () => {} },
+    now: () => fakeNow,
+    onWorkRoundStart: (info) => startedRounds.push(info),
+    onUpdate: () => {}
+  });
+  try {
+    engine.start();
+    assert.equal(startedRounds.length, 0);
+    fakeNow += 10100;
+    engine.tick(); // work -> rest
+    assert.equal(state.phase, 'rest');
+    assert.equal(startedRounds.length, 0);
+    fakeNow += 10100;
+    engine.tick(); // rest -> round 2 work
+    assert.equal(state.phase, 'work');
+    assert.equal(startedRounds.length, 1);
+    assert.equal(startedRounds[0].round, 2);
+  } finally {
+    engine.destroy();
+  }
+
+  // Local sample file uploader removed; speed slider & auto-switch toggle present
+  const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.equal(html.includes('id="sampleFileInput"'), false);
+  assert.equal(html.includes('id="loadSampleBtn"'), false);
+  assert.equal(html.includes('id="sampleRateSlider"'), true);
+  assert.equal(html.includes('id="autoSwitchBreakBtn"'), true);
+});
+

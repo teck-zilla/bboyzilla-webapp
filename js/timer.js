@@ -15,6 +15,8 @@
 
   function createTimerEngine(options) {
     const { state, audio, onUpdate } = options;
+    const onWorkRoundStart =
+      typeof options.onWorkRoundStart === 'function' ? options.onWorkRoundStart : () => {};
     const onWorkRoundComplete =
       typeof options.onWorkRoundComplete === 'function' ? options.onWorkRoundComplete : () => {};
     const onBattleComplete =
@@ -116,6 +118,14 @@
 
       const next = computeNextPhase(state);
       applyPhaseTransition(next, playSound);
+
+      if (completedPhase !== 'ready' && next.phase === 'work') {
+        onWorkRoundStart({
+          mode: state.mode,
+          round: next.currentRound,
+          dancer: next.activeDancer
+        });
+      }
 
       if (naturalCompletion && completedPhase === 'work') {
         onWorkRoundComplete({

@@ -131,6 +131,7 @@
       bpm,
       beatPattern,
       activeBreakId,
+      autoSwitchBreak: Boolean(src.autoSwitchBreak),
       smokeDancers: sanitizeDancers(src.smokeDancers),
       smokeClockLeft,
       smokeBattlesDecided: Math.max(0, Math.round(Number(src.smokeBattlesDecided) || 0)),
@@ -172,6 +173,7 @@
       bpm: state.bpm,
       beatPattern: state.beatPattern,
       activeBreakId: state.activeBreakId,
+      autoSwitchBreak: Boolean(state.autoSwitchBreak),
       smokeDancers: state.smokeDancers,
       smokeClockLeft: Math.ceil(state.smokeClockLeft),
       smokeBattlesDecided: state.smokeBattlesDecided,
@@ -472,6 +474,18 @@
     return { totalEntries, totalDurationSec };
   }
 
+  /**
+   * Cycles cleanly to the next built-in Teck-Zilla break loop,
+   * never repeating the currently active break.
+   */
+  function pickNextBreakId(currentBreakId, breaks = BUILT_IN_BREAKS) {
+    if (!Array.isArray(breaks) || breaks.length === 0) return null;
+    if (breaks.length === 1) return breaks[0].id;
+    const idx = breaks.findIndex((b) => b.id === currentBreakId);
+    const nextIdx = idx === -1 ? 0 : (idx + 1) % breaks.length;
+    return breaks[nextIdx].id;
+  }
+
   const State = {
     createDefaultDancers,
     createInitialState,
@@ -491,7 +505,8 @@
     resetSmokeScores,
     addHistoryEntry,
     clearHistory,
-    getHistoryStats
+    getHistoryStats,
+    pickNextBreakId
   };
 
   global.BBoyZilla = global.BBoyZilla || {};

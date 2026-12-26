@@ -57,7 +57,6 @@
       displayEpLabel: doc.getElementById('displayEpLabel'),
       displayPrevBeatBtn: doc.getElementById('displayPrevBeatBtn'),
       displayBeatSelect: doc.getElementById('displayBeatSelect'),
-      displayCustomBeatOption: doc.getElementById('displayCustomBeatOption'),
       displayNextBeatBtn: doc.getElementById('displayNextBeatBtn'),
       displayBeatBtn: doc.getElementById('displayBeatBtn'),
       stageMatchupBar: doc.getElementById('stageMatchupBar'),
@@ -119,8 +118,7 @@
       sfxVolValue: doc.getElementById('sfxVolValue'),
       beatVolSlider: doc.getElementById('beatVolSlider'),
       beatVolValue: doc.getElementById('beatVolValue'),
-      sampleFileInput: doc.getElementById('sampleFileInput'),
-      loadSampleBtn: doc.getElementById('loadSampleBtn'),
+      autoSwitchBreakBtn: doc.getElementById('autoSwitchBreakBtn'),
       clearSampleBtn: doc.getElementById('clearSampleBtn'),
       sampleControlsBar: doc.getElementById('sampleControlsBar'),
       sampleNameLabel: doc.getElementById('sampleNameLabel'),
@@ -486,7 +484,7 @@
       });
       els.roundsPerDancerLabel.textContent = String(state.roundsPerDancer);
 
-      const usingSample = Boolean(state.activeBreakId || state.customSampleName);
+      const usingBreak = Boolean(state.activeBreakId);
 
       els.builtinBreakBtns.forEach((btn) => {
         const active = btn.dataset.break === state.activeBreakId;
@@ -495,28 +493,25 @@
       });
 
       els.beatPatternBtns.forEach((btn) => {
-        const active = !usingSample && btn.dataset.pattern === state.beatPattern;
+        const active = !usingBreak && btn.dataset.pattern === state.beatPattern;
         btn.dataset.active = String(active);
         btn.setAttribute('aria-pressed', String(active));
       });
 
+      if (els.autoSwitchBreakBtn) {
+        const enabled = Boolean(state.autoSwitchBreak);
+        els.autoSwitchBreakBtn.dataset.active = String(enabled);
+        els.autoSwitchBreakBtn.setAttribute('aria-pressed', String(enabled));
+        els.autoSwitchBreakBtn.textContent = enabled
+          ? tr(state, 'audio.autoSwitchOn')
+          : tr(state, 'audio.autoSwitchOff');
+      }
+
       // Keep Cypher Display beat selector synced with active break or synth groove
       if (els.displayBeatSelect) {
-        if (state.activeBreakId) {
-          if (els.displayCustomBeatOption) els.displayCustomBeatOption.hidden = true;
-          els.displayBeatSelect.value = `break:${state.activeBreakId}`;
-        } else if (state.customSampleName) {
-          if (els.displayCustomBeatOption) {
-            els.displayCustomBeatOption.hidden = false;
-            els.displayCustomBeatOption.textContent = tr(state, 'display.customSample', {
-              name: state.customSampleName
-            });
-          }
-          els.displayBeatSelect.value = 'custom';
-        } else {
-          if (els.displayCustomBeatOption) els.displayCustomBeatOption.hidden = true;
-          els.displayBeatSelect.value = `synth:${state.beatPattern}`;
-        }
+        els.displayBeatSelect.value = state.activeBreakId
+          ? `break:${state.activeBreakId}`
+          : `synth:${state.beatPattern}`;
       }
 
       els.bpmSlider.value = String(state.bpm);
@@ -768,22 +763,17 @@
         btn.setAttribute('aria-pressed', String(beatPlaying));
       });
 
-      const hasSample = Boolean(state.customSampleName || state.activeBreakId);
+      const hasBreak = Boolean(state.activeBreakId);
       if (els.audioSourceLabel) {
-        els.audioSourceLabel.textContent = state.activeBreakId
+        els.audioSourceLabel.textContent = hasBreak
           ? tr(state, 'audio.sourceBuiltIn')
-          : state.customSampleName
-          ? tr(state, 'audio.sourceCustom')
           : tr(state, 'audio.sourceSynth');
       }
-      if (els.clearSampleBtn) {
-        els.clearSampleBtn.classList.toggle('hidden', !hasSample);
-      }
       if (els.sampleControlsBar) {
-        els.sampleControlsBar.classList.toggle('hidden', !hasSample);
+        els.sampleControlsBar.classList.toggle('hidden', !hasBreak);
       }
-      if (els.sampleNameLabel && hasSample) {
-        els.sampleNameLabel.textContent = state.customSampleName || 'Loaded Break';
+      if (els.sampleNameLabel && hasBreak) {
+        els.sampleNameLabel.textContent = state.customSampleName || 'Teck-Zilla Break';
       }
     }
 

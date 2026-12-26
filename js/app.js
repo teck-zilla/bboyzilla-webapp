@@ -44,6 +44,14 @@
       state,
       audio,
       onUpdate: () => ui.renderTimer(state),
+      onWorkRoundStart() {
+        if (state.autoSwitchBreak && audio.isBeatPlaying()) {
+          const nextId = State.pickNextBreakId(state.activeBreakId, BUILT_IN_BREAKS);
+          if (nextId) {
+            selectBuiltInBreak(nextId, true);
+          }
+        }
+      },
       onWorkRoundComplete(info) {
         if (info.mode === 'solo') {
           const ep = EPS[state.epIndex] || EPS[0];
@@ -401,6 +409,14 @@
       });
     });
 
+    if (els.autoSwitchBreakBtn) {
+      els.autoSwitchBreakBtn.addEventListener('click', () => {
+        state.autoSwitchBreak = !state.autoSwitchBreak;
+        persist();
+        ui.renderSettingsPills(state);
+      });
+    }
+
     els.bpmSlider.addEventListener('input', (e) => {
       state.bpm = Number(e.target.value);
       const res = audio.setBpm(state.bpm);
@@ -505,36 +521,6 @@
     }
     if (els.displayNextBeatBtn) {
       els.displayNextBeatBtn.addEventListener('click', () => cycleDisplayBeat(1));
-    }
-
-    if (els.loadSampleBtn && els.sampleFileInput) {
-      els.loadSampleBtn.addEventListener('click', () => els.sampleFileInput.click());
-      els.sampleFileInput.addEventListener('change', async (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        try {
-          const buf = await file.arrayBuffer();
-          const loaded = await audio.loadSampleFromArrayBuffer(buf, file.name);
-          if (loaded.stale) return;
-          state.activeBreakId = null;
-          state.customSampleName = loaded.name;
-          syncSampleRateDisplay(1.0);
-          if (!audio.isBeatPlaying()) {
-            audio.startBeat();
-          }
-          persist();
-          ui.renderSettingsPills(state);
-          ui.renderAudioControls(state, audio.isBeatPlaying());
-        } catch (_) {
-          if (els.audioSourceLabel) {
-            els.audioSourceLabel.textContent = I18n
-              ? I18n.t(state.lang, 'audio.unsupportedFile')
-              : 'Unsupported audio file — try MP3/WAV/OGG';
-          }
-        } finally {
-          e.target.value = '';
-        }
-      });
     }
 
     if (els.clearSampleBtn) {
