@@ -338,8 +338,8 @@
       const track = (BUILT_IN_BREAKS || []).find((b) => b.id === breakId);
       if (!track) return;
 
-      // Unlock Web Audio synchronously inside the user click gesture before any await
-      audio.ensureContext();
+      // Unlock Web Audio & iOS Media Playback channel synchronously inside the tap gesture before any await
+      audio.unlock();
 
       state.activeBreakId = track.id;
       state.customSampleName = `${track.label} (${track.bpm} BPM)`;
@@ -377,6 +377,7 @@
     }
 
     async function toggleBeat() {
+      audio.unlock();
       if (!audio.isBeatPlaying() && state.activeBreakId && !audio.hasCustomSample()) {
         await selectBuiltInBreak(state.activeBreakId, true);
         return;
@@ -659,6 +660,17 @@
         }
       });
     }
+
+    // Unlock mobile Web Audio + iOS media channel on first user interaction anywhere
+    const handleFirstGesture = () => {
+      audio.unlock();
+      global.removeEventListener('touchstart', handleFirstGesture);
+      global.removeEventListener('pointerdown', handleFirstGesture);
+      global.removeEventListener('click', handleFirstGesture);
+    };
+    global.addEventListener('touchstart', handleFirstGesture, { passive: true });
+    global.addEventListener('pointerdown', handleFirstGesture, { passive: true });
+    global.addEventListener('click', handleFirstGesture, { passive: true });
 
     // Restore saved built-in break display name on boot
     if (state.activeBreakId) {

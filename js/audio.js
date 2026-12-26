@@ -19,6 +19,58 @@
   }
 
   /**
+   * Builds a valid 0.1s silent 8kHz 8-bit mono PCM WAV Blob URL.
+   * Playing this silently inside a user tap switches iOS Safari/Chrome
+   * from the muted ringer channel to the full Media Playback channel
+   * so Web Audio works even when the iPhone Silent Switch is ON.
+   */
+  function createSilentWavUrl() {
+    if (typeof Blob === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL) {
+      return null;
+    }
+    const samples = 800;
+    const sr = 8000;
+    const buf = new ArrayBuffer(44 + samples);
+    const view = new DataView(buf);
+    const bytes = new Uint8Array(buf);
+    const writeStr = (offset, str) => {
+      for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+    };
+    writeStr(0, 'RIFF');
+    view.setUint32(4, 36 + samples, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, sr, true);
+    view.setUint32(28, sr, true);
+    view.setUint16(32, 1, true);
+    view.setUint16(34, 8, true);
+    writeStr(36, 'data');
+    view.setUint32(40, samples, true);
+    bytes.fill(128, 44);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+
+  function decodeAudioDataSafe(ctx, arrayBuffer) {
+    return new Promise((resolve, reject) => {
+      try {
+        const ret = ctx.decodeAudioData(
+          arrayBuffer,
+          (decoded) => resolve(decoded),
+          (err) => reject(err || new Error('Audio decode failed'))
+        );
+        if (ret && typeof ret.then === 'function') {
+          ret.then(resolve, reject);
+        }
+      } catch (err) {
+        reject(err);
+      }
+    });
+  }
+
+  /**
    * Computes sample-accurate gapless loop bounds for a decoded AudioBuffer.
    * Strips leading/trailing MP3 encoder silence padding, aligns to nearest
    * zero-crossings to prevent clicks, and snaps loopEnd to the exact bar grid
@@ -173,12 +225,55 @@
     let sampleNativeBpm = null;
     let samplePlaybackRate = DEFAULTS.sampleRate;
     let loadGeneration = 0;
-    let unlocked = false;
+    let keepAliveEl = null;
+    let silentWavUrl = null;
 
     // Tap tempo history
     let tapTimestamps = [];
 
+    function enablePlaybackAudioSession() {
+      // iOS 17+ Safari AudioSession API: route Web Audio to Media Playback channel (ignores Silent Switch)
+      if (typeof navigator !== 'undefined' && navigator.audioSession) {
+        try {
+          if (navigator.audioSession.type !== 'playback') {
+            navigator.audioSession.type = 'playback';
+          }
+        } catch (_) {}
+      }
+    }
+
+    function ensureKeepAliveEl() {
+      if (keepAliveEl || typeof global.Audio !== 'function') return keepAliveEl;
+      if (!silentWavUrl) silentWavUrl = createSilentWavUrl();
+      if (!silentWavUrl) return null;
+      const el = new global.Audio(silentWavUrl);
+      el.loop = true;
+      el.preload = 'auto';
+      el.playsInline = true;
+      el.setAttribute('playsinline', '');
+      el.setAttribute('webkit-playsinline', '');
+      keepAliveEl = el;
+      return keepAliveEl;
+    }
+
+    function startKeepAlive() {
+      const el = ensureKeepAliveEl();
+      if (el && el.paused) {
+        el.play().catch(() => {});
+      }
+    }
+
+    function stopKeepAlive() {
+      if (keepAliveEl && !keepAliveEl.paused) {
+        try {
+          keepAliveEl.pause();
+        } catch (_) {}
+      }
+    }
+
     function ensureContext() {
+      enablePlaybackAudioSession();
+
       const AudioContextCtor = global.AudioContext || global.webkitAudioContext;
       if (!AudioContextCtor) return null;
 
@@ -194,21 +289,46 @@
         beatGain.gain.value = beatVolume;
         beatGain.connect(audioCtx.destination);
       }
-      if (audioCtx.state === 'suspended') {
+
+      // Handle both 'suspended' and iOS 'interrupted' states
+      if (audioCtx.state !== 'running') {
         audioCtx.resume().catch(() => {});
-      }
-      // Play a 1-sample silent buffer synchronously inside user gesture to unlock iOS/mobile Web Audio
-      if (!unlocked) {
         try {
           const silent = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
           const src = audioCtx.createBufferSource();
           src.buffer = silent;
           src.connect(audioCtx.destination);
           src.start(0);
-          unlocked = true;
         } catch (_) {}
       }
+
       return audioCtx;
+    }
+
+    function unlock() {
+      ensureContext();
+      // Briefly engage the HTML5 media playback channel inside the user gesture for iOS
+      const el = ensureKeepAliveEl();
+      if (el && el.paused && !beatPlaying) {
+        const p = el.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            if (!beatPlaying) el.pause();
+          }).catch(() => {});
+        }
+      }
+    }
+
+    // Re-activate iOS interrupted AudioContext when returning to the browser tab
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && audioCtx && beatPlaying) {
+          if (audioCtx.state !== 'running') {
+            audioCtx.resume().catch(() => {});
+          }
+          startKeepAlive();
+        }
+      });
     }
 
     function createNoiseBuffer(ctx) {
@@ -381,6 +501,7 @@
     function startCustomSource(ctx) {
       stopCustomSource();
       if (customBuffer && beatGain && ctx) {
+        startKeepAlive();
         const launch = () => {
           if (!beatPlaying || !customBuffer) return;
           stopCustomSource();
@@ -397,7 +518,7 @@
           customSource = src;
         };
 
-        if (ctx.state === 'suspended') {
+        if (ctx.state !== 'running') {
           ctx.resume().then(launch).catch(() => {});
         } else {
           launch();
@@ -405,14 +526,22 @@
         return;
       }
       if (fallbackAudioUrl && typeof global.Audio === 'function') {
-        if (!fallbackAudioEl || fallbackAudioKey !== fallbackAudioUrl) {
-          fallbackAudioEl = new global.Audio(fallbackAudioUrl);
+        if (!fallbackAudioEl) {
+          fallbackAudioEl = new global.Audio();
+          fallbackAudioEl.playsInline = true;
+          fallbackAudioEl.setAttribute('playsinline', '');
+          fallbackAudioEl.setAttribute('webkit-playsinline', '');
+        }
+        if (fallbackAudioKey !== fallbackAudioUrl) {
+          fallbackAudioEl.src = fallbackAudioUrl;
           fallbackAudioKey = fallbackAudioUrl;
         }
         fallbackAudioEl.loop = true;
         fallbackAudioEl.volume = beatVolume;
         fallbackAudioEl.playbackRate = samplePlaybackRate;
-        fallbackAudioEl.currentTime = 0;
+        try {
+          fallbackAudioEl.currentTime = 0;
+        } catch (_) {}
         fallbackAudioEl.play().catch(() => {});
       }
     }
@@ -431,7 +560,7 @@
       if (!ctx) throw new Error('Web Audio API is unavailable in this browser.');
 
       const gen = ++loadGeneration;
-      const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+      const decoded = await decodeAudioDataSafe(ctx, arrayBuffer.slice(0));
       if (gen !== loadGeneration) {
         return { name: customName, bpm, playbackRate: samplePlaybackRate, stale: true };
       }
@@ -511,7 +640,7 @@
 
         const arrayBuffer = await response.arrayBuffer();
         try {
-          const decoded = await ctx.decodeAudioData(arrayBuffer);
+          const decoded = await decodeAudioDataSafe(ctx, arrayBuffer);
           const bounds = computeLoopBounds(decoded, { nativeBpm: resolvedBpm, bars });
           decodedBufferCache.set(url, {
             buffer: decoded,
@@ -648,6 +777,7 @@
       beatPlaying = true;
       currentStep = 0;
       nextNoteTime = ctx ? ctx.currentTime + 0.03 : 0;
+      startKeepAlive();
 
       if (hasCustomSample()) {
         startCustomSource(ctx);
@@ -663,6 +793,7 @@
     function stopBeat() {
       beatPlaying = false;
       stopCustomSource();
+      stopKeepAlive();
       if (schedulerId !== null) {
         clearInterval(schedulerId);
         schedulerId = null;
@@ -739,6 +870,7 @@
 
     return {
       ensureContext,
+      unlock,
       playCountdownBeep,
       playStartAirhorn,
       playEndBuzzer,
