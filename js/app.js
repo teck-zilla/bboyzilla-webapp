@@ -333,7 +333,7 @@
       }
 
       try {
-        const loaded = await audio.loadSampleFromUrl(track.src, track.label, track.bpm);
+        const loaded = await audio.loadSampleFromUrl(track.src, track.label, track.bpm, track.bars);
         if (loaded.stale) return;
         state.bpm = loaded.bpm;
         syncSampleRateDisplay(loaded.playbackRate);

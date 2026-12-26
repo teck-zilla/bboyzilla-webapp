@@ -371,3 +371,42 @@ test('Built-in Teck-Zilla break loops exist, are cached in sw.js, and auto-sync 
   assert.equal(slowed.bpm, 114);
 });
 
+test('computeLoopBounds trims MP3 leading/trailing silence and snaps to exact 8-bar grid', () => {
+  const sr = 44100;
+  const leadSamples = Math.round(sr * 0.026); // 26ms MP3 encoder delay
+  const bodySamples = Math.round(sr * 16.0); // Exact 8 bars at 120 BPM
+  const trailSamples = Math.round(sr * 0.018); // 18ms trailing frame padding
+  const total = leadSamples + bodySamples + trailSamples;
+
+  const pcm = new Float32Array(total);
+  // Fill body with sine wave (starts cleanly at zero-crossing)
+  for (let i = 0; i < bodySamples; i++) {
+    pcm[leadSamples + i] = Math.sin((2 * Math.PI * 100 * i) / sr) * 0.5;
+  }
+
+  const fakeBuffer = {
+    sampleRate: sr,
+    length: total,
+    duration: total / sr,
+    numberOfChannels: 1,
+    getChannelData: () => pcm
+  };
+
+  const bounds = AudioEngine.computeLoopBounds(fakeBuffer, { nativeBpm: 120, bars: 8 });
+  assert.ok(Math.abs(bounds.loopStart - 0.026) < 0.004, `Expected ~0.026s start, got ${bounds.loopStart}`);
+  assert.ok(
+    Math.abs((bounds.loopEnd - bounds.loopStart) - 16.0) < 0.001,
+    `Expected exact 16.000s loop, got ${bounds.loopEnd - bounds.loopStart}`
+  );
+
+  // Silent buffer falls back safely without crashing
+  const silent = {
+    sampleRate: sr,
+    length: sr,
+    duration: 1,
+    numberOfChannels: 1,
+    getChannelData: () => new Float32Array(sr)
+  };
+  assert.deepEqual(AudioEngine.computeLoopBounds(silent), { loopStart: 0, loopEnd: 1 });
+});
+

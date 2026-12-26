@@ -90,36 +90,42 @@
       id: 'zilla1',
       label: 'Afro Truffle B-Boy',
       bpm: 117,
+      bars: 8,
       src: 'assets/audio/zilla1-break.mp3'
     },
     {
       id: 'zilla2',
       label: 'Iron B-Boy',
       bpm: 120,
+      bars: 8,
       src: 'assets/audio/zilla2-break.mp3'
     },
     {
       id: 'zilla3',
       label: 'Open Up B-Boy',
       bpm: 119,
+      bars: 8,
       src: 'assets/audio/zilla3-break.mp3'
     },
     {
       id: 'zilla4',
       label: "Dumebi's B-Boy",
       bpm: 120,
+      bars: 8,
       src: 'assets/audio/zilla4-break.mp3'
     },
     {
       id: 'zilla5',
       label: 'Radio B-Boy',
       bpm: 117,
+      bars: 8,
       src: 'assets/audio/zilla5-break.mp3'
     },
     {
       id: 'zilla6',
       label: 'Nothing but JB B-boys',
       bpm: 120,
+      bars: 8,
       src: 'assets/audio/zilla6-break.mp3'
     }
   ];

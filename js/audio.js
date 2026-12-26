@@ -18,6 +18,127 @@
     return Math.min(max, Math.max(min, n));
   }
 
+  /**
+   * Computes sample-accurate gapless loop bounds for a decoded AudioBuffer.
+   * Strips leading/trailing MP3 encoder silence padding, aligns to nearest
+   * zero-crossings to prevent clicks, and snaps loopEnd to the exact bar grid
+   * when within ~45ms (1-2 MP3 frames) of the expected musical duration.
+   */
+  function computeLoopBounds(buffer, options = {}) {
+    if (!buffer || !buffer.length || !buffer.sampleRate) {
+      return { loopStart: 0, loopEnd: buffer && buffer.duration ? buffer.duration : 0 };
+    }
+
+    const sr = buffer.sampleRate;
+    const totalSamples = buffer.length;
+    const duration = buffer.duration || totalSamples / sr;
+    const threshold = typeof options.threshold === 'number' ? options.threshold : 0.006;
+    const maxTrimSamples = Math.min(Math.floor(totalSamples * 0.2), Math.floor(sr * 0.15));
+    const zeroCrossWindow = Math.min(128, Math.floor(sr * 0.003));
+
+    const numChannels = Math.max(1, buffer.numberOfChannels || 1);
+    const channels = [];
+    for (let c = 0; c < numChannels; c++) {
+      channels.push(buffer.getChannelData(c));
+    }
+
+    function peakAt(idx) {
+      let peak = 0;
+      for (let c = 0; c < channels.length; c++) {
+        const v = Math.abs(channels[c][idx]);
+        if (v > peak) peak = v;
+      }
+      return peak;
+    }
+
+    // 1. Find first sample above silence threshold (skips MP3 leading encoder delay)
+    let startSample = 0;
+    let foundStart = false;
+    for (let i = 0; i < maxTrimSamples; i++) {
+      if (peakAt(i) >= threshold) {
+        startSample = i;
+        foundStart = true;
+        break;
+      }
+    }
+
+    // Step backward slightly to nearest zero-crossing on ch0 so transient attack isn't clipped
+    if (foundStart && startSample > 0) {
+      const ch0 = channels[0];
+      const minIdx = Math.max(0, startSample - zeroCrossWindow);
+      let bestIdx = startSample;
+      let bestAbs = Math.abs(ch0[startSample]);
+      for (let i = startSample; i > minIdx; i--) {
+        if ((ch0[i] >= 0 && ch0[i - 1] <= 0) || (ch0[i] <= 0 && ch0[i - 1] >= 0)) {
+          bestIdx = i;
+          break;
+        }
+        const a = Math.abs(ch0[i]);
+        if (a < bestAbs) {
+          bestAbs = a;
+          bestIdx = i;
+        }
+      }
+      startSample = bestIdx;
+    }
+
+    // 2. Find last sample above silence threshold (skips MP3 trailing frame padding)
+    let endSample = totalSamples;
+    const minEndSearch = Math.max(startSample + 1, totalSamples - maxTrimSamples);
+    let foundEnd = false;
+    for (let i = totalSamples - 1; i >= minEndSearch; i--) {
+      if (peakAt(i) >= threshold) {
+        endSample = i + 1;
+        foundEnd = true;
+        break;
+      }
+    }
+
+    // Step forward slightly to nearest zero-crossing
+    if (foundEnd && endSample < totalSamples) {
+      const ch0 = channels[0];
+      const maxIdx = Math.min(totalSamples - 1, endSample + zeroCrossWindow);
+      let bestIdx = endSample;
+      let bestAbs = Math.abs(ch0[Math.min(endSample, totalSamples - 1)]);
+      for (let i = endSample; i < maxIdx; i++) {
+        if ((ch0[i] >= 0 && ch0[i - 1] <= 0) || (ch0[i] <= 0 && ch0[i - 1] >= 0)) {
+          bestIdx = i;
+          break;
+        }
+        const a = Math.abs(ch0[i]);
+        if (a < bestAbs) {
+          bestAbs = a;
+          bestIdx = i;
+        }
+      }
+      endSample = bestIdx;
+    }
+
+    if (!foundStart || endSample <= startSample) {
+      return { loopStart: 0, loopEnd: duration };
+    }
+
+    let loopStart = startSample / sr;
+    let loopEnd = endSample / sr;
+
+    // 3. Snap loopEnd to exact musical bar duration when within 1-2 MP3 frames (~45ms)
+    const nativeBpm = Number(options.nativeBpm);
+    const bars = Number(options.bars);
+    if (Number.isFinite(nativeBpm) && nativeBpm > 0 && Number.isFinite(bars) && bars > 0) {
+      const expectedSec = (bars * 4 * 60) / nativeBpm;
+      const detectedSec = loopEnd - loopStart;
+      if (Math.abs(detectedSec - expectedSec) <= 0.045 && loopStart + expectedSec <= duration) {
+        loopEnd = loopStart + expectedSec;
+      }
+    }
+
+    if (loopEnd <= loopStart + 0.1) {
+      return { loopStart: 0, loopEnd: duration };
+    }
+
+    return { loopStart, loopEnd };
+  }
+
   function createAudioEngine(options = {}) {
     const getMuted = typeof options.getMuted === 'function' ? options.getMuted : () => false;
     const onStep = typeof options.onStep === 'function' ? options.onStep : () => {};
@@ -42,6 +163,8 @@
     // Custom / built-in break sample deck
     const decodedBufferCache = new Map();
     let customBuffer = null;
+    let customLoopStart = 0;
+    let customLoopEnd = 0;
     let customName = null;
     let customSource = null;
     let fallbackAudioEl = null;
@@ -264,9 +387,13 @@
           const src = ctx.createBufferSource();
           src.buffer = customBuffer;
           src.loop = true;
+          if (customLoopEnd > customLoopStart) {
+            src.loopStart = customLoopStart;
+            src.loopEnd = customLoopEnd;
+          }
           src.playbackRate.value = samplePlaybackRate;
           src.connect(beatGain);
-          src.start(ctx.currentTime + 0.02);
+          src.start(ctx.currentTime + 0.02, customLoopStart);
           customSource = src;
         };
 
@@ -299,7 +426,7 @@
       }
     }
 
-    async function loadSampleFromArrayBuffer(arrayBuffer, filename, nativeBpm = null) {
+    async function loadSampleFromArrayBuffer(arrayBuffer, filename, nativeBpm = null, bars = null) {
       const ctx = ensureContext();
       if (!ctx) throw new Error('Web Audio API is unavailable in this browser.');
 
@@ -309,8 +436,12 @@
         return { name: customName, bpm, playbackRate: samplePlaybackRate, stale: true };
       }
 
+      const bounds = computeLoopBounds(decoded, { nativeBpm, bars });
       fallbackAudioUrl = null;
+      fallbackAudioKey = null;
       customBuffer = decoded;
+      customLoopStart = bounds.loopStart;
+      customLoopEnd = bounds.loopEnd;
       customName = String(filename || 'Custom Break').slice(0, 48);
       sampleNativeBpm = Number.isFinite(Number(nativeBpm)) ? Number(nativeBpm) : null;
       samplePlaybackRate = 1.0;
@@ -325,14 +456,16 @@
 
       return {
         name: customName,
-        durationSec: decoded.duration,
+        durationSec: bounds.loopEnd - bounds.loopStart,
+        loopStart: bounds.loopStart,
+        loopEnd: bounds.loopEnd,
         bpm,
         playbackRate: samplePlaybackRate,
         stale: false
       };
     }
 
-    async function loadSampleFromUrl(url, label, nativeBpm = null) {
+    async function loadSampleFromUrl(url, label, nativeBpm = null, bars = null) {
       const ctx = ensureContext();
       const gen = ++loadGeneration;
       const resolvedBpm = Number.isFinite(Number(nativeBpm))
@@ -341,8 +474,12 @@
 
       // Fast path: already decoded in memory
       if (ctx && decodedBufferCache.has(url)) {
+        const cached = decodedBufferCache.get(url);
         fallbackAudioUrl = null;
-        customBuffer = decodedBufferCache.get(url);
+        fallbackAudioKey = null;
+        customBuffer = cached.buffer;
+        customLoopStart = cached.loopStart;
+        customLoopEnd = cached.loopEnd;
         customName = String(label || 'Built-In Break').slice(0, 48);
         sampleNativeBpm = resolvedBpm;
         samplePlaybackRate = 1.0;
@@ -350,7 +487,9 @@
         if (beatPlaying) startCustomSource(ctx);
         return {
           name: customName,
-          durationSec: customBuffer.duration,
+          durationSec: cached.loopEnd - cached.loopStart,
+          loopStart: cached.loopStart,
+          loopEnd: cached.loopEnd,
           bpm,
           playbackRate: samplePlaybackRate,
           stale: false
@@ -373,13 +512,20 @@
         const arrayBuffer = await response.arrayBuffer();
         try {
           const decoded = await ctx.decodeAudioData(arrayBuffer);
-          decodedBufferCache.set(url, decoded);
+          const bounds = computeLoopBounds(decoded, { nativeBpm: resolvedBpm, bars });
+          decodedBufferCache.set(url, {
+            buffer: decoded,
+            loopStart: bounds.loopStart,
+            loopEnd: bounds.loopEnd
+          });
           if (gen !== loadGeneration) {
             return { name: customName, bpm, playbackRate: samplePlaybackRate, stale: true };
           }
           fallbackAudioUrl = null;
           fallbackAudioKey = null;
           customBuffer = decoded;
+          customLoopStart = bounds.loopStart;
+          customLoopEnd = bounds.loopEnd;
           customName = String(label || 'Built-In Break').slice(0, 48);
           sampleNativeBpm = resolvedBpm;
           samplePlaybackRate = 1.0;
@@ -387,7 +533,9 @@
           if (beatPlaying) startCustomSource(ctx);
           return {
             name: customName,
-            durationSec: decoded.duration,
+            durationSec: bounds.loopEnd - bounds.loopStart,
+            loopStart: bounds.loopStart,
+            loopEnd: bounds.loopEnd,
             bpm,
             playbackRate: samplePlaybackRate,
             stale: false
@@ -403,6 +551,8 @@
 
       // Fallback path for local file:// launches or browsers that prefer native <audio> MP3 decoding
       customBuffer = null;
+      customLoopStart = 0;
+      customLoopEnd = 0;
       fallbackAudioUrl = url;
       customName = String(label || 'Built-In Break').slice(0, 48);
       sampleNativeBpm = resolvedBpm;
@@ -422,6 +572,8 @@
       loadGeneration++;
       stopCustomSource();
       customBuffer = null;
+      customLoopStart = 0;
+      customLoopEnd = 0;
       customName = null;
       fallbackAudioUrl = null;
       fallbackAudioKey = null;
@@ -610,7 +762,7 @@
     };
   }
 
-  const AudioModule = { createAudioEngine };
+  const AudioModule = { createAudioEngine, computeLoopBounds };
 
   global.BBoyZilla = global.BBoyZilla || {};
   global.BBoyZilla.AudioEngine = AudioModule;
