@@ -1,11 +1,11 @@
 {
   "name": "B-Boy Zilla — Cypher & Battle Timer",
   "short_name": "B-Boy Zilla",
-  "description": "Offline-ready breaking cypher and battle timer with Solo Lab, 1v1 Battle, 7-to-Smoke scoreboard, and built-in Web Audio breakbeat drum machine by Teck-Zilla / str8buttah.",
+  "description": "Offline-ready breaking cypher and battle timer with Solo Lab, 1v1 Battle, 7-to-Smoke rotation queue, B-Boy Zilla Sound Station break deck, and Cypher Display mode by Teck-Zilla / str8buttah.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "background_color": "#0a0b0f",
   "theme_color": "#0a0b0f",
   "categories": ["music", "sports", "utilities"],

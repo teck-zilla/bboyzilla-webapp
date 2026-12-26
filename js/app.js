@@ -29,6 +29,14 @@
     audio.setSfxVolume(state.sfxVolume);
     audio.setBeatVolume(state.beatVolume);
 
+    let isLoadingBreak = false;
+    let loadingBreakId = null;
+    let helpModalOpen = false;
+
+    function t(key, vars) {
+      return I18n ? I18n.t(state.lang, key, vars) : key;
+    }
+
     function persist() {
       State.savePersistedState(state);
     }
@@ -43,7 +51,13 @@
       state,
       audio,
       onUpdate: () => ui.renderTimer(state),
-      onWorkRoundStart() {
+      onWorkRoundStart(info) {
+        if (info && info.isFirstRound) {
+          if (state.syncBreakWithTimer && !audio.isBeatPlaying() && !isLoadingBreak) {
+            toggleBeat();
+          }
+          return;
+        }
         if (state.autoSwitchBreak && audio.isBeatPlaying()) {
           const nextId = State.pickNextBreakId(state.activeBreakId, BUILT_IN_BREAKS);
           if (nextId) {
@@ -51,37 +65,51 @@
           }
         }
       },
+      onStateStop() {
+        persist();
+        if (state.syncBreakWithTimer && audio.isBeatPlaying()) {
+          audio.stopBeat();
+          ui.renderAudioControls(state, false, isLoadingBreak);
+        }
+      },
+      onPeriodicPersist: persist,
       onWorkRoundComplete(info) {
         if (info.mode === 'solo') {
           const ep = EPS[state.epIndex] || EPS[0];
           logHistory({
             mode: 'solo',
-            title: `Solo Lab — Round ${info.round}`,
-            detail: `${ep.short} vibe • ${info.durationSec}s work`,
+            title: t('history.soloTitle', { round: info.round }),
+            detail: t('history.soloDetail', { ep: ep.short, sec: info.durationSec }),
             durationSec: info.durationSec
           });
         }
       },
       onBattleComplete(info) {
+        const unit =
+          info.roundsPerDancer === 1 ? t('timer.roundSingular') : t('timer.roundPlural');
         logHistory({
           mode: '1v1',
           title: `${info.dancerAName} vs ${info.dancerBName}`,
-          detail: `1v1 Battle • ${info.roundsPerDancer} ${
-            info.roundsPerDancer === 1 ? 'rd' : 'rds'
-          } each`,
+          detail: t('history.battleDetail', { count: info.roundsPerDancer, unit }),
           durationSec: info.totalDurationSec
         });
       },
       onSmokeClockEnd() {
         const { leader, tied, leaders } = State.getSmokeLeader(state);
         const detail = !leader
-          ? '25:00 time up • No points scored'
+          ? t('history.smokeTimeUpNone')
           : tied
-          ? `25:00 tie: ${leaders.map((d) => d.name).join(' / ')} (${leader.score} pts)`
-          : `25:00 winner: ${leader.name} (${leader.score} pts)`;
+          ? t('history.smokeTimeUpTie', {
+              names: leaders.map((d) => d.name).join(' / '),
+              score: leader.score
+            })
+          : t('history.smokeTimeUpWinner', {
+              name: leader.name,
+              score: leader.score
+            });
         logHistory({
           mode: '7tosmoke',
-          title: '7-to-Smoke — 25:00 Complete',
+          title: t('history.smokeDoneTitle'),
           detail,
           durationSec: DEFAULTS.smokeClockDuration
         });
@@ -97,10 +125,17 @@
           audio.playCountdownBeep(result.reachedWin);
         }
         if (result.reachedWin && result.dancer) {
+          const unit =
+            state.smokeBattlesDecided === 1
+              ? t('smoke.battleSingular')
+              : t('smoke.battlePlural');
           logHistory({
             mode: '7tosmoke',
-            title: `👑 ${result.dancer.name} — 7-to-Smoke Champion`,
-            detail: `Reached 7 pts after ${state.smokeBattlesDecided} battles`,
+            title: t('history.smokeChampTitle', { name: result.dancer.name }),
+            detail: t('history.smokeChampDetail', {
+              count: state.smokeBattlesDecided,
+              unit
+            }),
             durationSec: Math.max(0, DEFAULTS.smokeClockDuration - Math.round(state.smokeClockLeft))
           });
         }
@@ -128,10 +163,17 @@
 
       if (res.winner) {
         timer.pause();
+        const unit =
+          state.smokeBattlesDecided === 1
+            ? t('smoke.battleSingular')
+            : t('smoke.battlePlural');
         logHistory({
           mode: '7tosmoke',
-          title: `👑 ${res.winner.name} — 7-to-Smoke Champion`,
-          detail: `7 pts in ${state.smokeBattlesDecided} battles`,
+          title: t('history.smokeChampTitle', { name: res.winner.name }),
+          detail: t('history.smokeChampDetail', {
+            count: state.smokeBattlesDecided,
+            unit
+          }),
           durationSec: Math.max(0, DEFAULTS.smokeClockDuration - Math.round(state.smokeClockLeft))
         });
       }
@@ -152,7 +194,7 @@
       ui.renderSettingsPills(state);
       ui.renderSmokeBoard(state, smokeHandlers);
       ui.renderHistory(state);
-      ui.renderAudioControls(state, audio.isBeatPlaying());
+      ui.renderAudioControls(state, audio.isBeatPlaying(), isLoadingBreak);
       ui.renderTimer(state);
     }
 
@@ -213,8 +255,10 @@
 
     function applyCustomDuration() {
       if (!els.customDurInput) return;
-      const val = Number(els.customDurInput.value);
-      if (!Number.isFinite(val) || val < DEFAULTS.minRoundDuration) return;
+      const raw = els.customDurInput.value.trim();
+      if (!raw) return;
+      const val = Number(raw);
+      if (!Number.isFinite(val)) return;
       setRoundDuration(val);
     }
 
@@ -231,6 +275,15 @@
       });
     }
 
+    // Count-in presets (Off / 3s / 5s)
+    els.countInBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.countInDuration = Number(btn.dataset.countin);
+        persist();
+        ui.renderSettingsPills(state);
+      });
+    });
+
     // Editable 1v1 dancer names
     if (els.dancerAInput) {
       els.dancerAInput.addEventListener('change', (e) => {
@@ -240,6 +293,9 @@
         ui.renderSettingsPills(state);
         ui.renderTimer(state);
       });
+      els.dancerAInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') e.target.blur();
+      });
     }
     if (els.dancerBInput) {
       els.dancerBInput.addEventListener('change', (e) => {
@@ -248,6 +304,9 @@
         persist();
         ui.renderSettingsPills(state);
         ui.renderTimer(state);
+      });
+      els.dancerBInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') e.target.blur();
       });
     }
 
@@ -316,6 +375,13 @@
     }
 
     els.resetScoresBtn.addEventListener('click', () => {
+      const hasProgress =
+        state.smokeBattlesDecided > 0 ||
+        state.smokeClockLeft < DEFAULTS.smokeClockDuration - 1 ||
+        state.smokeDancers.some((d) => d.score > 0);
+      if (hasProgress && typeof global.confirm === 'function' && !global.confirm(t('confirm.resetSmoke'))) {
+        return;
+      }
       State.resetSmokeSession(state);
       persist();
       ui.renderSmokeBoard(state, smokeHandlers);
@@ -326,11 +392,11 @@
     function toggleMute() {
       state.muted = !state.muted;
       persist();
-      ui.renderAudioControls(state, audio.isBeatPlaying());
+      ui.renderAudioControls(state, audio.isBeatPlaying(), isLoadingBreak);
     }
     els.muteBtn.addEventListener('click', toggleMute);
 
-    // Breakbeat drum machine + Built-In Teck-Zilla Breaks + Mixer + Tap Tempo + Sample Deck
+    // Break Deck Mixer + Built-In Teck-Zilla Breaks + Mixer + Tap Tempo
     function syncSampleRateDisplay(rate) {
       if (els.sampleRateSlider) {
         const clampedPct = Math.round(Math.min(115, Math.max(85, rate * 100)));
@@ -341,27 +407,38 @@
       }
     }
 
-    async function selectBuiltInBreak(breakId, autoPlay = true) {
+    async function selectBuiltInBreak(breakId, autoPlay = true, opts = {}) {
       const track = (BUILT_IN_BREAKS || []).find((b) => b.id === breakId);
       if (!track) return;
+      if (isLoadingBreak && loadingBreakId === breakId) return;
 
       // Unlock Web Audio & iOS Media Playback channel synchronously inside the tap gesture before any await
       audio.unlock();
 
+      const preserveTempo = Boolean(opts && opts.preserveTempo);
+      isLoadingBreak = true;
+      loadingBreakId = breakId;
+
       state.activeBreakId = track.id;
       state.customSampleName = `${track.label} (${track.bpm} BPM)`;
-      state.bpm = track.bpm;
+      if (!preserveTempo) {
+        state.bpm = track.bpm;
+      }
       persist();
       ui.renderSettingsPills(state);
-      ui.renderAudioControls(state, audio.isBeatPlaying());
+      ui.renderAudioControls(state, audio.isBeatPlaying(), true);
       if (els.audioSourceLabel) {
-        els.audioSourceLabel.textContent = I18n
-          ? I18n.t(state.lang, 'audio.loading', { name: track.label })
-          : `Loading ${track.label}...`;
+        els.audioSourceLabel.textContent = t('audio.loading', { name: track.label });
       }
 
       try {
-        const loaded = await audio.loadSampleFromUrl(track.src, track.label, track.bpm, track.bars);
+        const loaded = await audio.loadSampleFromUrl(
+          track.src,
+          track.label,
+          track.bpm,
+          track.bars,
+          { preserveTempo }
+        );
         if (loaded.stale) return;
         state.bpm = loaded.bpm;
         syncSampleRateDisplay(loaded.playbackRate);
@@ -370,27 +447,34 @@
         }
         persist();
         ui.renderSettingsPills(state);
-        ui.renderAudioControls(state, audio.isBeatPlaying());
+        if (loadingBreakId === breakId) {
+          isLoadingBreak = false;
+          loadingBreakId = null;
+        }
+        ui.renderAudioControls(state, audio.isBeatPlaying(), isLoadingBreak);
       } catch (err) {
+        if (loadingBreakId === breakId) {
+          isLoadingBreak = false;
+          loadingBreakId = null;
+        }
         audio.stopBeat();
-        ui.renderAudioControls(state, false);
+        ui.renderAudioControls(state, false, isLoadingBreak);
         if (els.audioSourceLabel) {
           const reason = err && err.message ? ` (${err.message})` : '';
-          els.audioSourceLabel.textContent = I18n
-            ? I18n.t(state.lang, 'audio.loadError', { name: track.label, reason })
-            : `Could not load ${track.label}${reason}`;
+          els.audioSourceLabel.textContent = t('audio.loadError', { name: track.label, reason });
         }
       }
     }
 
     async function toggleBeat() {
+      if (isLoadingBreak) return;
       audio.unlock();
       if (!audio.isBeatPlaying() && state.activeBreakId && !audio.hasCustomSample()) {
-        await selectBuiltInBreak(state.activeBreakId, true);
+        await selectBuiltInBreak(state.activeBreakId, true, { preserveTempo: true });
         return;
       }
       const playing = audio.toggleBeat();
-      ui.renderAudioControls(state, playing);
+      ui.renderAudioControls(state, playing, isLoadingBreak);
     }
 
     els.beatToggleBtn.addEventListener('click', () => {
@@ -407,6 +491,14 @@
       selectBuiltInBreak(breakId, true);
     });
 
+    if (els.syncBreakWithTimerBtn) {
+      els.syncBreakWithTimerBtn.addEventListener('click', () => {
+        state.syncBreakWithTimer = !state.syncBreakWithTimer;
+        persist();
+        ui.renderSettingsPills(state);
+      });
+    }
+
     if (els.autoSwitchBreakBtn) {
       els.autoSwitchBreakBtn.addEventListener('click', () => {
         state.autoSwitchBreak = !state.autoSwitchBreak;
@@ -418,7 +510,7 @@
     els.bpmSlider.addEventListener('input', (e) => {
       state.bpm = Number(e.target.value);
       const res = audio.setBpm(state.bpm);
-      if (audio.hasCustomSample() && audio.getSampleNativeBpm()) {
+      if (audio.getSampleNativeBpm()) {
         syncSampleRateDisplay(res.playbackRate);
       }
       ui.renderSettingsPills(state);
@@ -430,7 +522,7 @@
         const res = audio.recordTap();
         if (res && res.bpm !== null) {
           state.bpm = res.bpm;
-          if (audio.hasCustomSample() && audio.getSampleNativeBpm()) {
+          if (audio.getSampleNativeBpm()) {
             syncSampleRateDisplay(res.playbackRate);
           }
           ui.renderSettingsPills(state);
@@ -524,9 +616,36 @@
       }
     });
 
+    // Quick Guide Modal
+    function setHelpModalOpen(open) {
+      helpModalOpen = Boolean(open);
+      if (!els.helpModal) return;
+      els.helpModal.classList.toggle('hidden', !helpModalOpen);
+      els.helpModal.classList.toggle('flex', helpModalOpen);
+      if (helpModalOpen && els.closeHelpModalBtn) {
+        els.closeHelpModalBtn.focus();
+      } else if (!helpModalOpen && els.helpBtn) {
+        els.helpBtn.focus();
+      }
+    }
+
+    if (els.helpBtn) {
+      els.helpBtn.addEventListener('click', () => setHelpModalOpen(true));
+    }
+    if (els.closeHelpModalBtn) {
+      els.closeHelpModalBtn.addEventListener('click', () => setHelpModalOpen(false));
+    }
+    if (els.helpModalBackdrop) {
+      els.helpModalBackdrop.addEventListener('click', () => setHelpModalOpen(false));
+    }
+
     // Battle History Log Export & Clear
     if (els.clearHistoryBtn) {
       els.clearHistoryBtn.addEventListener('click', () => {
+        if (state.history.length === 0) return;
+        if (typeof global.confirm === 'function' && !global.confirm(t('confirm.clearHistory'))) {
+          return;
+        }
         State.clearHistory(state);
         persist();
         ui.renderHistory(state);
@@ -559,14 +678,25 @@
 
     // Keyboard shortcuts (ignore modifiers & editable inputs)
     global.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && state.cypherDisplay) {
-        setCypherDisplay(false);
-        return;
+      if (e.key === 'Escape') {
+        if (helpModalOpen) {
+          setHelpModalOpen(false);
+          return;
+        }
+        if (state.cypherDisplay) {
+          setCypherDisplay(false);
+          return;
+        }
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (isEditableTarget(e.target)) return;
 
-      if (e.code === 'Space') {
+      if (e.key === '?') {
+        e.preventDefault();
+        setHelpModalOpen(!helpModalOpen);
+      } else if (helpModalOpen) {
+        return;
+      } else if (e.code === 'Space') {
         e.preventDefault();
         timer.toggle();
       } else if (e.key.toLowerCase() === 'r') {
@@ -581,6 +711,9 @@
         setCypherDisplay(!state.cypherDisplay);
       }
     });
+
+    // Save 7-to-Smoke clock & session state if tab is backgrounded/closed
+    global.addEventListener('pagehide', persist);
 
     // PWA install prompt, Service Worker registration, and online/offline sync
     if (PWA && typeof PWA.initPWA === 'function') {
@@ -605,11 +738,13 @@
     global.addEventListener('pointerdown', handleFirstGesture, { passive: true });
     global.addEventListener('click', handleFirstGesture, { passive: true });
 
-    // Restore saved built-in break display name on boot
+    // Restore saved built-in break display name & prime tempo ratio on boot
     if (state.activeBreakId) {
       const savedBreak = (BUILT_IN_BREAKS || []).find((b) => b.id === state.activeBreakId);
       if (savedBreak) {
         state.customSampleName = `${savedBreak.label} (${savedBreak.bpm} BPM)`;
+        const primed = audio.primeTrackTempo(savedBreak.bpm, state.bpm);
+        syncSampleRateDisplay(primed.playbackRate);
       }
     }
 

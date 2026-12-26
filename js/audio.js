@@ -5,7 +5,7 @@
     (global.BBoyZilla && global.BBoyZilla.Config) ||
     (typeof require !== 'undefined' ? require('./config.js') : null);
 
-  const { BEAT_PATTERNS, DEFAULTS } = Config;
+  const { DEFAULTS } = Config;
 
   const LOOKAHEAD_MS = 25;
   const SCHEDULE_AHEAD_SEC = 0.1;
@@ -114,7 +114,6 @@
       }
     }
 
-    // Step backward slightly to nearest zero-crossing on ch0 so transient attack isn't clipped
     if (foundStart && startSample > 0) {
       const ch0 = channels[0];
       const minIdx = Math.max(0, startSample - zeroCrossWindow);
@@ -146,7 +145,6 @@
       }
     }
 
-    // Step forward slightly to nearest zero-crossing
     if (foundEnd && endSample < totalSamples) {
       const ch0 = channels[0];
       const maxIdx = Math.min(totalSamples - 1, endSample + zeroCrossWindow);
@@ -196,23 +194,21 @@
     const onStep = typeof options.onStep === 'function' ? options.onStep : () => {};
 
     let audioCtx = null;
-    let noiseBuffer = null;
     let sfxGain = null;
     let beatGain = null;
 
     let sfxVolume = DEFAULTS.sfxVolume;
     let beatVolume = DEFAULTS.beatVolume;
 
-    // Drum / sample playback state
+    // Break playback & LED visual clock state
     let beatPlaying = false;
     let bpm = DEFAULTS.bpm;
-    let patternKey = DEFAULTS.beatPattern;
     let currentStep = 0;
     let nextNoteTime = 0;
     let schedulerId = null;
     const visualTimeouts = new Set();
 
-    // Custom / built-in break sample deck
+    // B-Boy Zilla Sound Station break deck
     const decodedBufferCache = new Map();
     let customBuffer = null;
     let customLoopStart = 0;
@@ -232,7 +228,6 @@
     let tapTimestamps = [];
 
     function enablePlaybackAudioSession() {
-      // iOS 17+ Safari AudioSession API: route Web Audio to Media Playback channel (ignores Silent Switch)
       if (typeof navigator !== 'undefined' && navigator.audioSession) {
         try {
           if (navigator.audioSession.type !== 'playback') {
@@ -279,7 +274,6 @@
 
       if (!audioCtx) {
         audioCtx = new AudioContextCtor();
-        noiseBuffer = createNoiseBuffer(audioCtx);
 
         sfxGain = audioCtx.createGain();
         sfxGain.gain.value = sfxVolume;
@@ -290,7 +284,6 @@
         beatGain.connect(audioCtx.destination);
       }
 
-      // Handle both 'suspended' and iOS 'interrupted' states
       if (audioCtx.state !== 'running') {
         audioCtx.resume().catch(() => {});
         try {
@@ -307,7 +300,6 @@
 
     function unlock() {
       ensureContext();
-      // Briefly engage the HTML5 media playback channel inside the user gesture for iOS
       const el = ensureKeepAliveEl();
       if (el && el.paused && !beatPlaying) {
         const p = el.play();
@@ -319,7 +311,6 @@
       }
     }
 
-    // Re-activate iOS interrupted AudioContext when returning to the browser tab
     if (typeof document !== 'undefined' && document.addEventListener) {
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && audioCtx && beatPlaying) {
@@ -329,16 +320,6 @@
           startKeepAlive();
         }
       });
-    }
-
-    function createNoiseBuffer(ctx) {
-      const length = Math.floor(ctx.sampleRate * 0.25);
-      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < length; i++) {
-        data[i] = Math.random() * 2 - 1;
-      }
-      return buffer;
     }
 
     // ---------------------------------------------------------
@@ -431,56 +412,7 @@
     }
 
     // ---------------------------------------------------------
-    // Drum Synthesis (routed through beatGain)
-    // ---------------------------------------------------------
-    function triggerKick(ctx, time) {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.frequency.setValueAtTime(150, time);
-      osc.frequency.exponentialRampToValueAtTime(42, time + 0.12);
-      gain.gain.setValueAtTime(0.75, time);
-      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.18);
-      osc.connect(gain).connect(beatGain);
-      osc.start(time);
-      osc.stop(time + 0.2);
-    }
-
-    function triggerSnare(ctx, time) {
-      if (!noiseBuffer) return;
-      const noise = ctx.createBufferSource();
-      noise.buffer = noiseBuffer;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'highpass';
-      filter.frequency.value = 950;
-
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.38, time);
-      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.12);
-
-      noise.connect(filter).connect(gain).connect(beatGain);
-      noise.start(time, 0, 0.13);
-    }
-
-    function triggerHat(ctx, time) {
-      if (!noiseBuffer) return;
-      const noise = ctx.createBufferSource();
-      noise.buffer = noiseBuffer;
-
-      const filter = ctx.createBiquadFilter();
-      filter.type = 'highpass';
-      filter.frequency.value = 6000;
-
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.11, time);
-      gain.gain.exponentialRampToValueAtTime(0.001, time + 0.04);
-
-      noise.connect(filter).connect(gain).connect(beatGain);
-      noise.start(time, 0, 0.05);
-    }
-
-    // ---------------------------------------------------------
-    // Custom & Built-In Break Sample Deck (MP3 / WAV / OGG)
+    // B-Boy Zilla Sound Station Break Deck
     // ---------------------------------------------------------
     function stopCustomSource() {
       if (customSource) {
@@ -555,51 +487,41 @@
       }
     }
 
-    async function loadSampleFromArrayBuffer(arrayBuffer, filename, nativeBpm = null, bars = null) {
-      const ctx = ensureContext();
-      if (!ctx) throw new Error('Web Audio API is unavailable in this browser.');
-
-      const gen = ++loadGeneration;
-      const decoded = await decodeAudioDataSafe(ctx, arrayBuffer.slice(0));
-      if (gen !== loadGeneration) {
-        return { name: customName, bpm, playbackRate: samplePlaybackRate, stale: true };
+    /**
+     * Configure native BPM before audio is fetched so pre-play BPM/Speed sliders
+     * stay locked and are preserved when the user presses Play Beat.
+     */
+    function primeTrackTempo(nativeBpm, initialBpm) {
+      const resolved = Number.isFinite(Number(nativeBpm))
+        ? Math.round(clamp(Number(nativeBpm), DEFAULTS.minBpm, DEFAULTS.maxBpm, DEFAULTS.bpm))
+        : null;
+      sampleNativeBpm = resolved;
+      if (Number.isFinite(Number(initialBpm))) {
+        bpm = Math.round(clamp(Number(initialBpm), DEFAULTS.minBpm, DEFAULTS.maxBpm, resolved || DEFAULTS.bpm));
+      } else if (resolved) {
+        bpm = resolved;
       }
-
-      const bounds = computeLoopBounds(decoded, { nativeBpm, bars });
-      fallbackAudioUrl = null;
-      fallbackAudioKey = null;
-      customBuffer = decoded;
-      customLoopStart = bounds.loopStart;
-      customLoopEnd = bounds.loopEnd;
-      customName = String(filename || 'Custom Break').slice(0, 48);
-      sampleNativeBpm = Number.isFinite(Number(nativeBpm)) ? Number(nativeBpm) : null;
-      samplePlaybackRate = 1.0;
-
-      if (sampleNativeBpm) {
-        bpm = Math.round(clamp(sampleNativeBpm, DEFAULTS.minBpm, DEFAULTS.maxBpm, DEFAULTS.bpm));
-      }
-
-      if (beatPlaying) {
-        startCustomSource(ctx);
-      }
-
-      return {
-        name: customName,
-        durationSec: bounds.loopEnd - bounds.loopStart,
-        loopStart: bounds.loopStart,
-        loopEnd: bounds.loopEnd,
-        bpm,
-        playbackRate: samplePlaybackRate,
-        stale: false
-      };
+      samplePlaybackRate = resolved ? clamp(bpm / resolved, 0.75, 1.25, 1.0) : 1.0;
+      return { bpm, playbackRate: samplePlaybackRate };
     }
 
-    async function loadSampleFromUrl(url, label, nativeBpm = null, bars = null) {
+    async function loadSampleFromUrl(url, label, nativeBpm = null, bars = null, opts = {}) {
       const ctx = ensureContext();
       const gen = ++loadGeneration;
+      const preserveTempo = Boolean(opts && opts.preserveTempo);
       const resolvedBpm = Number.isFinite(Number(nativeBpm))
         ? Math.round(clamp(Number(nativeBpm), DEFAULTS.minBpm, DEFAULTS.maxBpm, DEFAULTS.bpm))
         : null;
+
+      function applyTrackTempo() {
+        sampleNativeBpm = resolvedBpm;
+        if (preserveTempo && resolvedBpm) {
+          samplePlaybackRate = clamp(bpm / resolvedBpm, 0.75, 1.25, 1.0);
+        } else {
+          samplePlaybackRate = 1.0;
+          if (resolvedBpm) bpm = resolvedBpm;
+        }
+      }
 
       // Fast path: already decoded in memory
       if (ctx && decodedBufferCache.has(url)) {
@@ -610,9 +532,7 @@
         customLoopStart = cached.loopStart;
         customLoopEnd = cached.loopEnd;
         customName = String(label || 'Built-In Break').slice(0, 48);
-        sampleNativeBpm = resolvedBpm;
-        samplePlaybackRate = 1.0;
-        if (resolvedBpm) bpm = resolvedBpm;
+        applyTrackTempo();
         if (beatPlaying) startCustomSource(ctx);
         return {
           name: customName,
@@ -627,7 +547,6 @@
 
       const isFileProtocol = Boolean(global.location && global.location.protocol === 'file:');
 
-      // Preferred path: fetch + decodeAudioData (gapless Web Audio loop + offline SW cache)
       if (ctx && typeof global.fetch === 'function' && !isFileProtocol) {
         const response = await global.fetch(url);
         if (!response.ok) {
@@ -656,9 +575,7 @@
           customLoopStart = bounds.loopStart;
           customLoopEnd = bounds.loopEnd;
           customName = String(label || 'Built-In Break').slice(0, 48);
-          sampleNativeBpm = resolvedBpm;
-          samplePlaybackRate = 1.0;
-          if (resolvedBpm) bpm = resolvedBpm;
+          applyTrackTempo();
           if (beatPlaying) startCustomSource(ctx);
           return {
             name: customName,
@@ -670,7 +587,7 @@
             stale: false
           };
         } catch (_) {
-          // If Web Audio decodeAudioData fails on a valid audio response, fall through to HTML5 <audio>
+          // Fall through to HTML5 <audio> for legacy WebKit MP3 decoding
         }
       }
 
@@ -678,15 +595,12 @@
         return { name: customName, bpm, playbackRate: samplePlaybackRate, stale: true };
       }
 
-      // Fallback path for local file:// launches or browsers that prefer native <audio> MP3 decoding
       customBuffer = null;
       customLoopStart = 0;
       customLoopEnd = 0;
       fallbackAudioUrl = url;
       customName = String(label || 'Built-In Break').slice(0, 48);
-      sampleNativeBpm = resolvedBpm;
-      samplePlaybackRate = 1.0;
-      if (resolvedBpm) bpm = resolvedBpm;
+      applyTrackTempo();
       if (beatPlaying) startCustomSource(ctx);
       return {
         name: customName,
@@ -738,16 +652,9 @@
     }
 
     // ---------------------------------------------------------
-    // Lookahead Breakbeat Scheduler
+    // Visual Beat Step LED Clock
     // ---------------------------------------------------------
     function scheduleStep(ctx, stepIndex, time) {
-      if (!hasCustomSample()) {
-        const pattern = BEAT_PATTERNS[patternKey] || BEAT_PATTERNS.boombap;
-        if (pattern.kick[stepIndex]) triggerKick(ctx, time);
-        if (pattern.snare[stepIndex]) triggerSnare(ctx, time);
-        if (pattern.hat[stepIndex]) triggerHat(ctx, time);
-      }
-
       const delayMs = Math.max(0, (time - ctx.currentTime) * 1000);
       const tid = setTimeout(() => {
         visualTimeouts.delete(tid);
@@ -758,9 +665,7 @@
 
     function runScheduler() {
       if (!beatPlaying || !audioCtx) return;
-      const effectiveBpm =
-        hasCustomSample() && !sampleNativeBpm ? bpm * samplePlaybackRate : bpm;
-      const secondsPerEighth = 60 / effectiveBpm / 2;
+      const secondsPerEighth = 60 / bpm / 2;
 
       while (nextNoteTime < audioCtx.currentTime + SCHEDULE_AHEAD_SEC) {
         scheduleStep(audioCtx, currentStep, nextNoteTime);
@@ -771,6 +676,7 @@
 
     function startBeat() {
       if (beatPlaying) return true;
+      if (!hasCustomSample()) return false;
       const ctx = ensureContext();
       if (!ctx && !fallbackAudioUrl) return false;
 
@@ -778,10 +684,7 @@
       currentStep = 0;
       nextNoteTime = ctx ? ctx.currentTime + 0.03 : 0;
       startKeepAlive();
-
-      if (hasCustomSample()) {
-        startCustomSource(ctx);
-      }
+      startCustomSource(ctx);
 
       if (ctx) {
         runScheduler();
@@ -814,17 +717,11 @@
 
     function setBpm(nextBpm) {
       bpm = Math.round(clamp(nextBpm, DEFAULTS.minBpm, DEFAULTS.maxBpm, DEFAULTS.bpm));
-      if (hasCustomSample() && sampleNativeBpm) {
+      if (sampleNativeBpm) {
         samplePlaybackRate = clamp(bpm / sampleNativeBpm, 0.75, 1.25, 1.0);
         applyPlaybackRateLive();
       }
       return { bpm, playbackRate: samplePlaybackRate };
-    }
-
-    function setPattern(nextPattern) {
-      if (Object.prototype.hasOwnProperty.call(BEAT_PATTERNS, nextPattern)) {
-        patternKey = nextPattern;
-      }
     }
 
     // ---------------------------------------------------------
@@ -877,12 +774,11 @@
       startBeat,
       stopBeat,
       toggleBeat,
+      primeTrackTempo,
       setBpm,
-      setPattern,
       setSfxVolume,
       setBeatVolume,
       recordTap,
-      loadSampleFromArrayBuffer,
       loadSampleFromUrl,
       clearCustomSample,
       setSamplePlaybackRate,

@@ -303,6 +303,7 @@ test('PWA manifest, Service Worker precache list, and compiled Tailwind CSS are 
   const manifestPath = path.join(ROOT, 'manifest.webmanifest');
   const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   assert.equal(manifest.display, 'standalone');
+  assert.equal(manifest.orientation, 'any');
   assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 3);
   for (const icon of manifest.icons) {
     assert.ok(fs.existsSync(path.join(ROOT, icon.src)), `Missing manifest icon: ${icon.src}`);
@@ -326,6 +327,11 @@ test('PWA manifest, Service Worker precache list, and compiled Tailwind CSS are 
   assert.equal(html.includes('cdn.tailwindcss.com'), false, 'Tailwind Play CDN should be removed');
   assert.equal(html.includes('css/tailwind.css'), true);
   assert.equal(html.includes('manifest.webmanifest'), true);
+  assert.equal(html.includes('property="og:image"'), true, 'Expected Open Graph share preview image');
+  assert.equal(html.includes('name="twitter:card"'), true, 'Expected Twitter Card meta tag');
+  assert.equal(html.includes('id="helpModal"'), true, 'Expected Quick Guide modal');
+  assert.equal(html.includes('id="syncBreakWithTimerBtn"'), true, 'Expected Timer Sync toggle');
+  assert.equal(html.includes('data-countin="3"'), true, 'Expected Count-In presets');
 });
 
 test('Built-in Teck-Zilla break loops exist, are cached in sw.js, and auto-sync BPM', async () => {
@@ -456,7 +462,7 @@ test('Auto-Switch Break Each Round cycles breaks cleanly and local file uploader
   const state = State.createInitialState({ autoSwitchBreak: true, mode: 'solo', roundDuration: 10, restDuration: 10 });
   assert.equal(state.autoSwitchBreak, true);
 
-  // TimerEngine fires onWorkRoundStart when entering Round 2 from rest
+  // TimerEngine fires onWorkRoundStart with isFirstRound=true on R1 and false on R2
   let fakeNow = 1000;
   const startedRounds = [];
   const engine = TimerEngine.createTimerEngine({
@@ -468,16 +474,19 @@ test('Auto-Switch Break Each Round cycles breaks cleanly and local file uploader
   });
   try {
     engine.start();
-    assert.equal(startedRounds.length, 0);
+    assert.equal(startedRounds.length, 1);
+    assert.equal(startedRounds[0].round, 1);
+    assert.equal(startedRounds[0].isFirstRound, true);
     fakeNow += 10100;
     engine.tick(); // work -> rest
     assert.equal(state.phase, 'rest');
-    assert.equal(startedRounds.length, 0);
+    assert.equal(startedRounds.length, 1);
     fakeNow += 10100;
     engine.tick(); // rest -> round 2 work
     assert.equal(state.phase, 'work');
-    assert.equal(startedRounds.length, 1);
-    assert.equal(startedRounds[0].round, 2);
+    assert.equal(startedRounds.length, 2);
+    assert.equal(startedRounds[1].round, 2);
+    assert.equal(startedRounds[1].isFirstRound, false);
   } finally {
     engine.destroy();
   }
@@ -488,5 +497,107 @@ test('Auto-Switch Break Each Round cycles breaks cleanly and local file uploader
   assert.equal(html.includes('id="loadSampleBtn"'), false);
   assert.equal(html.includes('id="sampleRateSlider"'), true);
   assert.equal(html.includes('id="autoSwitchBreakBtn"'), true);
+});
+
+test('Count-In phase transitions cleanly, preserves 7-to-Smoke clock during count-in, and fires onStateStop', () => {
+  const sanitized = State.createInitialState({ countInDuration: 99, syncBreakWithTimer: 1 });
+  assert.equal(sanitized.countInDuration, 0);
+  assert.equal(sanitized.syncBreakWithTimer, true);
+
+  let fakeNow = 1000;
+  let buzzers = 0;
+  let horns = 0;
+  const started = [];
+  const stops = [];
+  let periodicPersists = 0;
+
+  const state = State.createInitialState({
+    mode: '7tosmoke',
+    roundDuration: 20,
+    countInDuration: 3,
+    smokeClockLeft: 100
+  });
+  const engine = TimerEngine.createTimerEngine({
+    state,
+    audio: {
+      ensureContext: () => {},
+      playStartAirhorn: () => { horns++; },
+      playEndBuzzer: () => { buzzers++; },
+      playCountdownBeep: () => {}
+    },
+    now: () => fakeNow,
+    onWorkRoundStart: (info) => started.push(info),
+    onStateStop: (reason) => stops.push(reason),
+    onPeriodicPersist: () => { periodicPersists++; },
+    onUpdate: () => {}
+  });
+
+  try {
+    engine.start();
+    assert.equal(state.phase, 'countin');
+    assert.equal(state.timeLeft, 3);
+    assert.equal(started.length, 0);
+
+    // 2s into count-in: 7-to-Smoke 25:00 clock must NOT have decremented yet
+    fakeNow += 2000;
+    engine.tick();
+    assert.equal(state.phase, 'countin');
+    assert.equal(state.smokeClockLeft, 100);
+
+    // Finish count-in -> enters Round 1 work with airhorn, NO buzzer
+    fakeNow += 1100;
+    engine.tick();
+    assert.equal(state.phase, 'work');
+    assert.equal(horns, 1);
+    assert.equal(buzzers, 0);
+    assert.equal(started.length, 1);
+    assert.equal(started[0].isFirstRound, true);
+
+    // 6s into work: 7-to-Smoke clock decrements and triggers periodic persist
+    fakeNow += 6000;
+    engine.tick();
+    assert.ok(state.smokeClockLeft < 95);
+    assert.ok(periodicPersists >= 1);
+
+    // Pause and reset both trigger onStateStop
+    engine.pause();
+    engine.reset();
+    assert.deepEqual(stops, ['pause', 'reset']);
+  } finally {
+    engine.destroy();
+  }
+});
+
+test('primeTrackTempo and preserveTempo keep pre-play BPM/speed adjustments on first Play Beat', async () => {
+  const audio = AudioEngine.createAudioEngine();
+  const primed = audio.primeTrackTempo(117, 117);
+  assert.equal(primed.bpm, 117);
+  assert.equal(primed.playbackRate, 1);
+
+  // User pitches up to 129 BPM before pressing Play Beat
+  const prePlay = audio.setBpm(129);
+  assert.equal(prePlay.bpm, 129);
+  assert.ok(Math.abs(prePlay.playbackRate - 129 / 117) < 0.001);
+
+  // First Play Beat loads with preserveTempo: true -> keeps 129 BPM
+  const loadedPreserved = await audio.loadSampleFromUrl(
+    'assets/audio/zilla1-break.mp3',
+    'Afro Truffle B-Boy',
+    117,
+    8,
+    { preserveTempo: true }
+  );
+  assert.equal(loadedPreserved.bpm, 129);
+  assert.ok(Math.abs(loadedPreserved.playbackRate - 129 / 117) < 0.001);
+
+  // Switching to a different preset without preserveTempo auto-matches native BPM (120)
+  const loadedSwitched = await audio.loadSampleFromUrl(
+    'assets/audio/zilla2-break.mp3',
+    'Iron B-Boy',
+    120,
+    8
+  );
+  assert.equal(loadedSwitched.bpm, 120);
+  assert.equal(loadedSwitched.playbackRate, 1);
 });
 

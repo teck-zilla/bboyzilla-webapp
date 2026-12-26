@@ -10,9 +10,9 @@
 
   const {
     EPS,
-    BEAT_PATTERNS,
     BUILT_IN_BREAKS,
     VALID_MODES,
+    COUNTIN_PRESETS,
     REST_PRESETS,
     SWAP_PRESETS,
     BATTLE_ROUNDS_PRESETS,
@@ -87,6 +87,11 @@
         DEFAULTS.roundDuration
       )
     );
+    const countInDuration = pickAllowed(
+      Number(src.countInDuration),
+      COUNTIN_PRESETS,
+      DEFAULTS.countInDuration
+    );
     const restDuration = pickAllowed(Number(src.restDuration), REST_PRESETS, DEFAULTS.restDuration);
     const swapDuration = pickAllowed(Number(src.swapDuration), SWAP_PRESETS, DEFAULTS.swapDuration);
     const roundsPerDancer = pickAllowed(
@@ -120,6 +125,7 @@
       lang,
       mode,
       roundDuration,
+      countInDuration,
       restDuration,
       swapDuration,
       roundsPerDancer,
@@ -131,6 +137,7 @@
       bpm,
       activeBreakId,
       autoSwitchBreak: Boolean(src.autoSwitchBreak),
+      syncBreakWithTimer: Boolean(src.syncBreakWithTimer),
       smokeDancers: sanitizeDancers(src.smokeDancers),
       smokeClockLeft,
       smokeBattlesDecided: Math.max(0, Math.round(Number(src.smokeBattlesDecided) || 0)),
@@ -161,6 +168,7 @@
       lang: state.lang,
       mode: state.mode,
       roundDuration: state.roundDuration,
+      countInDuration: state.countInDuration,
       restDuration: state.restDuration,
       swapDuration: state.swapDuration,
       roundsPerDancer: state.roundsPerDancer,
@@ -172,6 +180,7 @@
       bpm: state.bpm,
       activeBreakId: state.activeBreakId,
       autoSwitchBreak: Boolean(state.autoSwitchBreak),
+      syncBreakWithTimer: Boolean(state.syncBreakWithTimer),
       smokeDancers: state.smokeDancers,
       smokeClockLeft: Math.ceil(state.smokeClockLeft),
       smokeBattlesDecided: state.smokeBattlesDecided,
@@ -247,7 +256,7 @@
       };
     }
 
-    if (phase === 'ready') {
+    if (phase === 'ready' || phase === 'countin') {
       return {
         phase: 'work',
         currentRound: 1,

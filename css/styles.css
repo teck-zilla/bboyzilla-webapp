@@ -323,7 +323,7 @@ body.cypher-display .show-in-display {
 body.cypher-display .app-shell {
   max-width: 100%;
   min-height: 100vh;
-  padding: 1rem 1.5rem;
+  padding: max(1rem, env(safe-area-inset-top)) 1.5rem max(1rem, env(safe-area-inset-bottom));
   justify-content: center;
 }
 
@@ -363,6 +363,32 @@ body.cypher-display #subStatus {
 
 body.cypher-display #stageMatchupBar {
   max-width: 56rem;
+}
+
+@media (max-width: 640px) {
+  body.cypher-display .app-shell {
+    padding: max(0.5rem, env(safe-area-inset-top)) 0.65rem max(0.75rem, env(safe-area-inset-bottom));
+  }
+
+  body.cypher-display #timerStageCard {
+    min-height: calc(100vh - 1.25rem);
+    padding: 0.9rem 0.9rem 1rem;
+  }
+
+  body.cypher-display #phaseBanner {
+    font-size: clamp(1.5rem, 6vw, 2.2rem);
+    padding: 0.25rem 1.15rem;
+    margin-bottom: 0.6rem;
+  }
+
+  body.cypher-display #timerWrapper {
+    width: min(38vh, 260px);
+    height: min(38vh, 260px);
+  }
+
+  body.cypher-display #timeDisplay {
+    font-size: clamp(3rem, 12vw, 4.5rem);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -5,8 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta
     name="description"
-    content="B-Boy Zilla Cypher & Battle Timer by Teck-Zilla / str8buttah — Solo Lab, 1v1 Battle, 7-to-Smoke rotation queue, custom break sampler, projector Cypher Display mode, and battle history log."
+    content="B-Boy Zilla Cypher & Battle Timer by Teck-Zilla / str8buttah — Solo Lab, 1v1 Battle, 7-to-Smoke rotation queue, B-Boy Zilla Sound Station break loops, projector Cypher Display mode, and battle history log."
   />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://bboyzilla-webapp.vercel.app/" />
+  <meta property="og:title" content="B-Boy Zilla — Cypher &amp; Battle Timer" />
+  <meta
+    property="og:description"
+    content="Offline-ready breaking cypher &amp; battle timer with Solo Lab, 1v1 Battle, 7-to-Smoke rotation queue, and 6 gapless Teck-Zilla break loops."
+  />
+  <meta property="og:image" content="https://bboyzilla-webapp.vercel.app/assets/images/bboyzilla1.jpg" />
+  <meta property="og:image:alt" content="Teck-Zilla — B-Boy Zilla (B-Boy Breaks EP) cover artwork" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="B-Boy Zilla — Cypher &amp; Battle Timer" />
+  <meta
+    name="twitter:description"
+    content="Offline-ready breaking cypher &amp; battle timer with Solo Lab, 1v1 Battle, 7-to-Smoke rotation queue, and 6 gapless Teck-Zilla break loops."
+  />
+  <meta name="twitter:image" content="https://bboyzilla-webapp.vercel.app/assets/images/bboyzilla1.jpg" />
   <meta name="theme-color" content="#0a0b0f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -123,6 +139,7 @@
         <button
           id="installAppBtn"
           type="button"
+          data-i18n-title="tooltip.installApp"
           class="hidden arcade-btn px-3 py-2 rounded-lg bg-[#161923] border accent-border accent-text hover:bg-white/5 text-xs font-mono-timer font-bold uppercase tracking-wider items-center gap-1.5"
           title="Install B-Boy Zilla App"
         >
@@ -133,6 +150,7 @@
           id="cypherDisplayBtn"
           type="button"
           aria-pressed="false"
+          data-i18n-title="tooltip.cypherDisplay"
           class="arcade-btn px-3 py-2 rounded-lg bg-[#161923] border border-white/15 hover:border-white/30 text-xs font-mono-timer uppercase tracking-wider flex items-center gap-1.5 text-zinc-200"
           title="Big-Screen / Projector Cypher Display Mode (F)"
         >
@@ -146,11 +164,25 @@
           id="muteBtn"
           type="button"
           aria-pressed="false"
+          data-i18n-title="tooltip.mute"
           class="arcade-btn px-3 py-2 rounded-lg bg-[#161923] border border-white/15 hover:border-white/30 text-xs font-mono-timer uppercase tracking-wider flex items-center gap-2"
           title="Toggle Sound Effects (M)"
         >
           <span id="muteIcon" aria-hidden="true">🔊</span>
           <span id="muteLabel">SFX ON</span>
+        </button>
+
+        <button
+          id="helpBtn"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="helpModal"
+          aria-label="Quick Guide"
+          data-i18n-title="tooltip.help"
+          title="Open Quick Guide (?)"
+          class="arcade-btn px-2.5 py-2 rounded-lg bg-[#161923] border border-white/15 hover:border-white/30 text-xs font-mono-timer font-bold text-zinc-200"
+        >
+          ?
         </button>
 
         <a
@@ -613,6 +645,14 @@
           </div>
         </div>
 
+        <!-- Count-In Presets (Walk-to-Floor Delay) -->
+        <div class="hide-in-display flex flex-wrap items-center justify-center gap-2 mt-2.5" role="group" aria-label="Count-In">
+          <span data-i18n="controls.countInLabel" class="text-[11px] font-mono-timer uppercase tracking-widest text-zinc-500 mr-1">Count-In:</span>
+          <button type="button" data-countin="0" data-i18n="controls.off" class="countin-btn pill-btn arcade-btn px-3 py-1 rounded-lg border text-xs font-mono-timer">Off</button>
+          <button type="button" data-countin="3" class="countin-btn pill-btn arcade-btn px-3 py-1 rounded-lg border text-xs font-mono-timer">3s</button>
+          <button type="button" data-countin="5" class="countin-btn pill-btn arcade-btn px-3 py-1 rounded-lg border text-xs font-mono-timer">5s</button>
+        </div>
+
         <!-- Keyboard Hint -->
         <p data-i18n="controls.keysHint" class="hidden sm:block mt-4 text-[10px] font-mono-timer uppercase tracking-widest text-zinc-500">
           Keys: [Space] Start/Pause &bull; [N] Skip &bull; [R] Reset &bull; [M] Mute &bull; [B] Beat &bull; [F] Display
@@ -793,19 +833,32 @@
 
           <!-- Built-In B-Boy Zilla Break Loops (rendered dynamically from js/config.js) -->
           <div class="space-y-1.5">
-            <div class="flex items-center justify-between gap-2 text-[10px] font-mono-timer uppercase tracking-widest text-zinc-400">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-mono-timer uppercase tracking-widest text-zinc-400">
               <span data-i18n="audio.builtInHeading">Teck-Zilla Break Loops</span>
-              <button
-                id="autoSwitchBreakBtn"
-                type="button"
-                data-active="false"
-                aria-pressed="false"
-                data-i18n-title="audio.autoSwitchTitle"
-                title="Automatically drop the next Teck-Zilla break on each new round"
-                class="pill-btn arcade-btn px-2 py-0.5 rounded border text-[9px] font-mono-timer font-bold uppercase tracking-wider shrink-0"
-              >
-                Auto-Switch: OFF
-              </button>
+              <div class="flex items-center gap-1 flex-wrap justify-end">
+                <button
+                  id="syncBreakWithTimerBtn"
+                  type="button"
+                  data-active="false"
+                  aria-pressed="false"
+                  data-i18n-title="audio.syncTitle"
+                  title="Auto-start break when Round 1 starts and pause when timer stops"
+                  class="pill-btn arcade-btn px-2 py-0.5 rounded border text-[9px] font-mono-timer font-bold uppercase tracking-wider shrink-0"
+                >
+                  Timer Sync: OFF
+                </button>
+                <button
+                  id="autoSwitchBreakBtn"
+                  type="button"
+                  data-active="false"
+                  aria-pressed="false"
+                  data-i18n-title="audio.autoSwitchTitle"
+                  title="Automatically drop the next Teck-Zilla break on each new round"
+                  class="pill-btn arcade-btn px-2 py-0.5 rounded border text-[9px] font-mono-timer font-bold uppercase tracking-wider shrink-0"
+                >
+                  Auto-Switch: OFF
+                </button>
+              </div>
             </div>
             <div
               id="builtInBreaksGrid"
@@ -825,6 +878,7 @@
                   id="tapTempoBtn"
                   type="button"
                   data-i18n="audio.tap"
+                  data-i18n-title="tooltip.tapTempo"
                   class="arcade-btn px-2 py-0.5 rounded border accent-border accent-text hover:bg-white/10 text-[10px] font-mono-timer font-bold uppercase"
                   title="Tap rhythmically to match live DJ BPM"
                 >
@@ -899,6 +953,7 @@
                 id="exportHistoryBtn"
                 type="button"
                 data-i18n="history.export"
+                data-i18n-title="tooltip.exportHistory"
                 class="text-[10px] font-mono-timer uppercase text-zinc-300 hover:underline"
                 title="Download history as JSON"
               >
@@ -924,6 +979,55 @@
     <footer data-i18n="app.footer" class="hide-in-display text-center text-[11px] font-mono-timer text-zinc-500 pt-2 pb-4">
       B-Boy Zilla Trilogy by Teck-Zilla / str8buttah &bull; Offline-Ready Cypher &amp; Battle PWA
     </footer>
+  </div>
+
+  <!-- Quick Guide Modal -->
+  <div
+    id="helpModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="helpModalTitle"
+    class="hidden fixed inset-0 z-50 items-center justify-center p-4"
+  >
+    <div id="helpModalBackdrop" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+    <div class="relative z-10 w-full max-w-lg max-h-[85vh] overflow-y-auto smoke-scroll rounded-2xl bg-[#12141c] border accent-border p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
+        <h2 id="helpModalTitle" data-i18n="help.title" class="font-display text-3xl uppercase tracking-wider text-white leading-none">
+          Quick Guide — B-Boy Zilla
+        </h2>
+        <button
+          id="closeHelpModalBtn"
+          type="button"
+          data-i18n="help.close"
+          class="arcade-btn px-3 py-1.5 rounded-lg bg-[#1a1e2b] border border-white/20 hover:border-white/40 text-xs font-mono-timer font-bold uppercase text-zinc-200"
+        >
+          Close
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs font-mono-timer text-zinc-300 leading-relaxed">
+        <div class="rounded-xl bg-black/40 border border-white/10 p-3 space-y-1">
+          <h3 data-i18n="help.soloTitle" class="text-sm font-bold accent-text uppercase tracking-wider">1. Solo Lab</h3>
+          <p data-i18n="help.soloBody">Drill stamina with alternating work and rest rounds. Pick a preset or enter a custom duration (10–300s), and enable a 3s or 5s Count-In to get back to the floor before Round 1 drops.</p>
+        </div>
+        <div class="rounded-xl bg-black/40 border border-white/10 p-3 space-y-1">
+          <h3 data-i18n="help.battleTitle" class="text-sm font-bold accent-text uppercase tracking-wider">2. 1v1 Battle</h3>
+          <p data-i18n="help.battleBody">Run head-to-head battles with configurable rounds per dancer and swap countdowns. Type custom names in Dancer A / Dancer B and press Enter to save.</p>
+        </div>
+        <div class="rounded-xl bg-black/40 border border-white/10 p-3 space-y-1">
+          <h3 data-i18n="help.smokeTitle" class="text-sm font-bold accent-text uppercase tracking-wider">3. 7-to-Smoke Rotation Queue</h3>
+          <p data-i18n="help.smokeBody">Tap Holder +1, Chal +1, or Tie to rotate all 8 dancers automatically alongside the 25:00 battle clock. Click any name in the queue list to rename a dancer, or tap Undo to fix a call.</p>
+        </div>
+        <div class="rounded-xl bg-black/40 border border-white/10 p-3 space-y-1">
+          <h3 data-i18n="help.deckTitle" class="text-sm font-bold accent-text uppercase tracking-wider">4. Break Deck Mixer (B-Boy Zilla Sound Station)</h3>
+          <p data-i18n="help.deckBody">Play any of the 6 gapless Teck-Zilla break loops offline. Adjust tempo/pitch (0.85x–1.15x), use Auto-Switch to drop a fresh break every round, or turn on Timer Sync so the beat starts and pauses with the timer.</p>
+        </div>
+        <div class="rounded-xl bg-black/40 border border-white/10 p-3 space-y-1">
+          <h3 data-i18n="help.displayTitle" class="text-sm font-bold accent-text uppercase tracking-wider">5. Cypher Display &amp; Shortcuts</h3>
+          <p data-i18n="help.displayBody">Tap Cypher Display (or press F) for a fullscreen TV/projector view with an on-stage beat switcher. Keys: Space (Start/Pause), N (Skip), R (Reset), M (Mute SFX), B (Play/Stop Beat), F (Display).</p>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Modular Client-Side Scripts (works over both file:// and HTTP) -->

@@ -58,33 +58,6 @@
     }
   ];
 
-  const BEAT_PATTERNS = {
-    boombap: {
-      label: 'Boom-Bap',
-      kick: [1, 0, 0, 1, 0, 0, 1, 0],
-      snare: [0, 0, 1, 0, 0, 0, 1, 0],
-      hat: [1, 1, 1, 1, 1, 1, 1, 1]
-    },
-    footwork: {
-      label: 'Footwork',
-      kick: [1, 0, 1, 0, 0, 1, 0, 0],
-      snare: [0, 0, 1, 0, 0, 0, 1, 0],
-      hat: [1, 1, 1, 1, 1, 1, 1, 1]
-    },
-    apache: {
-      label: 'Bounce',
-      kick: [1, 0, 0, 1, 0, 1, 0, 0],
-      snare: [0, 0, 1, 0, 0, 0, 1, 1],
-      hat: [1, 0, 1, 1, 1, 0, 1, 1]
-    },
-    zilla: {
-      label: 'Zilla Funk',
-      kick: [1, 0, 0, 1, 0, 1, 0, 1],
-      snare: [0, 0, 1, 0, 0, 0, 1, 0],
-      hat: [1, 1, 0, 1, 1, 1, 0, 1]
-    }
-  };
-
   const BUILT_IN_BREAKS = [
     {
       id: 'zilla1',
@@ -132,6 +105,7 @@
 
   const VALID_MODES = ['solo', '1v1', '7tosmoke'];
   const ROUND_PRESETS = [30, 45, 60, 90];
+  const COUNTIN_PRESETS = [0, 3, 5];
   const REST_PRESETS = [10, 15, 20, 30];
   const SWAP_PRESETS = [5, 10, 15];
   const BATTLE_ROUNDS_PRESETS = [1, 2, 3];
@@ -142,15 +116,15 @@
     roundDuration: 45,
     minRoundDuration: 10,
     maxRoundDuration: 300,
+    countInDuration: 0,
     restDuration: 15,
     swapDuration: 10,
     roundsPerDancer: 2,
     dancerAName: 'Dancer A',
     dancerBName: 'Dancer B',
-    bpm: 110,
+    bpm: 117,
     minBpm: 80,
     maxBpm: 145,
-    beatPattern: 'boombap',
     sfxVolume: 0.85,
     beatVolume: 0.8,
     sampleRate: 1.0,
@@ -171,10 +145,10 @@
     RING_RADIUS,
     RING_CIRCUMFERENCE,
     EPS,
-    BEAT_PATTERNS,
     BUILT_IN_BREAKS,
     VALID_MODES,
     ROUND_PRESETS,
+    COUNTIN_PRESETS,
     REST_PRESETS,
     SWAP_PRESETS,
     BATTLE_ROUNDS_PRESETS,

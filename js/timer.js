@@ -23,6 +23,10 @@
       typeof options.onBattleComplete === 'function' ? options.onBattleComplete : () => {};
     const onSmokeClockEnd =
       typeof options.onSmokeClockEnd === 'function' ? options.onSmokeClockEnd : () => {};
+    const onStateStop =
+      typeof options.onStateStop === 'function' ? options.onStateStop : () => {};
+    const onPeriodicPersist =
+      typeof options.onPeriodicPersist === 'function' ? options.onPeriodicPersist : () => {};
 
     const now = typeof options.now === 'function'
       ? options.now
@@ -31,6 +35,7 @@
     let intervalId = null;
     let phaseEndMs = null;
     let lastTickMs = null;
+    let lastSmokePersistSec = null;
     let wakeLockSentinel = null;
 
     async function requestWakeLock() {
@@ -112,7 +117,13 @@
       const completedDancer = state.activeDancer;
       const completedDuration = state.totalPhaseTime;
 
-      if (playSound && audio && completedPhase !== 'ready' && completedPhase !== 'done') {
+      if (
+        playSound &&
+        audio &&
+        completedPhase !== 'ready' &&
+        completedPhase !== 'done' &&
+        completedPhase !== 'countin'
+      ) {
         audio.playEndBuzzer();
       }
 
@@ -123,8 +134,13 @@
         onWorkRoundStart({
           mode: state.mode,
           round: next.currentRound,
-          dancer: next.activeDancer
+          dancer: next.activeDancer,
+          isFirstRound: completedPhase === 'countin'
         });
+      }
+
+      if (next.phase === 'done') {
+        onStateStop('done');
       }
 
       if (naturalCompletion && completedPhase === 'work') {
@@ -154,11 +170,22 @@
 
       const currentNow = now();
 
-      // Advance overall 25-minute 7-to-Smoke battle clock alongside active rounds
-      if (state.mode === '7tosmoke' && lastTickMs !== null && state.smokeClockLeft > 0) {
+      // Advance overall 25-minute 7-to-Smoke battle clock alongside active work rounds
+      if (
+        state.mode === '7tosmoke' &&
+        state.phase !== 'countin' &&
+        lastTickMs !== null &&
+        state.smokeClockLeft > 0
+      ) {
         const deltaSec = Math.max(0, (currentNow - lastTickMs) / 1000);
         state.smokeClockLeft = Math.max(0, state.smokeClockLeft - deltaSec);
         lastTickMs = currentNow;
+
+        const roundedSec = Math.floor(state.smokeClockLeft);
+        if (lastSmokePersistSec === null || Math.abs(lastSmokePersistSec - roundedSec) >= 5) {
+          lastSmokePersistSec = roundedSec;
+          onPeriodicPersist();
+        }
 
         if (state.smokeClockLeft <= 0) {
           state.phase = 'done';
@@ -170,6 +197,7 @@
           releaseWakeLock();
           if (audio) audio.playEndBuzzer();
           onSmokeClockEnd(state);
+          onStateStop('done');
           notify();
           return;
         }
@@ -181,11 +209,9 @@
       state.timeLeft = remainingSec;
 
       const ceilSec = Math.ceil(remainingSec);
-      if (
-        ceilSec <= DEFAULTS.countdownBeepStartSec &&
-        ceilSec >= 1 &&
-        ceilSec !== state.lastBeepSecond
-      ) {
+      const beepThreshold =
+        state.phase === 'countin' ? state.totalPhaseTime : DEFAULTS.countdownBeepStartSec;
+      if (ceilSec <= beepThreshold && ceilSec >= 1 && ceilSec !== state.lastBeepSecond) {
         state.lastBeepSecond = ceilSec;
         if (audio) audio.playCountdownBeep(ceilSec === 1);
       }
@@ -198,20 +224,37 @@
     }
 
     function start() {
-      if (audio) audio.ensureContext();
+      if (audio) {
+        if (typeof audio.unlock === 'function') {
+          audio.unlock();
+        } else {
+          audio.ensureContext();
+        }
+      }
 
       if (state.phase === 'done') {
         reset();
       }
 
+      let startedWorkDirectly = false;
       if (state.phase === 'ready') {
-        state.phase = 'work';
         state.currentRound = 1;
         state.activeDancer = 'A';
-        state.timeLeft = state.roundDuration;
-        state.totalPhaseTime = state.roundDuration;
         state.lastBeepSecond = null;
-        if (audio) audio.playStartAirhorn();
+
+        if (state.countInDuration > 0) {
+          state.phase = 'countin';
+          state.timeLeft = state.countInDuration;
+          state.totalPhaseTime = state.countInDuration;
+          state.lastBeepSecond = state.countInDuration;
+          if (audio) audio.playCountdownBeep(false);
+        } else {
+          state.phase = 'work';
+          state.timeLeft = state.roundDuration;
+          state.totalPhaseTime = state.roundDuration;
+          startedWorkDirectly = true;
+          if (audio) audio.playStartAirhorn();
+        }
       }
 
       const currentNow = now();
@@ -219,6 +262,16 @@
       phaseEndMs = currentNow + state.timeLeft * 1000;
       lastTickMs = currentNow;
       requestWakeLock();
+
+      if (startedWorkDirectly) {
+        onWorkRoundStart({
+          mode: state.mode,
+          round: state.currentRound,
+          dancer: state.activeDancer,
+          isFirstRound: true
+        });
+      }
+
       notify();
 
       clearTicker();
@@ -229,8 +282,16 @@
       const currentNow = now();
       if (state.isRunning && phaseEndMs !== null) {
         state.timeLeft = Math.max(0, (phaseEndMs - currentNow) / 1000);
-        if (state.mode === '7tosmoke' && lastTickMs !== null && state.smokeClockLeft > 0) {
-          state.smokeClockLeft = Math.max(0, state.smokeClockLeft - Math.max(0, (currentNow - lastTickMs) / 1000));
+        if (
+          state.mode === '7tosmoke' &&
+          state.phase !== 'countin' &&
+          lastTickMs !== null &&
+          state.smokeClockLeft > 0
+        ) {
+          state.smokeClockLeft = Math.max(
+            0,
+            state.smokeClockLeft - Math.max(0, (currentNow - lastTickMs) / 1000)
+          );
         }
       }
       state.isRunning = false;
@@ -238,6 +299,7 @@
       lastTickMs = null;
       clearTicker();
       releaseWakeLock();
+      onStateStop('pause');
       notify();
     }
 
@@ -262,6 +324,7 @@
       state.timeLeft = state.roundDuration;
       state.totalPhaseTime = state.roundDuration;
       state.lastBeepSecond = null;
+      onStateStop('reset');
       notify();
     }
 

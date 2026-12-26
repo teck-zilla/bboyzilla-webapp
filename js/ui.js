@@ -25,9 +25,12 @@
     return I18n.t(state && state.lang ? state.lang : 'en', key, vars);
   }
 
-  function formatTimestamp(ms) {
+  function formatTimestamp(ms, lang) {
     try {
-      return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      return new Date(ms).toLocaleTimeString(lang || undefined, {
+        hour: '2-digit',
+        minute: '2-digit'
+      });
     } catch (_) {
       return '';
     }
@@ -46,6 +49,10 @@
       muteBtn: doc.getElementById('muteBtn'),
       muteIcon: doc.getElementById('muteIcon'),
       muteLabel: doc.getElementById('muteLabel'),
+      helpBtn: doc.getElementById('helpBtn'),
+      helpModal: doc.getElementById('helpModal'),
+      helpModalBackdrop: doc.getElementById('helpModalBackdrop'),
+      closeHelpModalBtn: doc.getElementById('closeHelpModalBtn'),
       headerBandcampLink: doc.getElementById('headerBandcampLink'),
       cardBandcampLink: doc.getElementById('cardBandcampLink'),
       installAppBtn: doc.getElementById('installAppBtn'),
@@ -119,6 +126,7 @@
       beatVolSlider: doc.getElementById('beatVolSlider'),
       beatVolValue: doc.getElementById('beatVolValue'),
       builtInBreaksGrid: doc.getElementById('builtInBreaksGrid'),
+      syncBreakWithTimerBtn: doc.getElementById('syncBreakWithTimerBtn'),
       autoSwitchBreakBtn: doc.getElementById('autoSwitchBreakBtn'),
       sampleControlsBar: doc.getElementById('sampleControlsBar'),
       sampleNameLabel: doc.getElementById('sampleNameLabel'),
@@ -134,6 +142,7 @@
       epBtns: doc.querySelectorAll('.ep-btn'),
       modeBtns: doc.querySelectorAll('.mode-btn'),
       durBtns: doc.querySelectorAll('.dur-btn'),
+      countInBtns: doc.querySelectorAll('.countin-btn'),
       restBtns: doc.querySelectorAll('.rest-btn'),
       swapBtns: doc.querySelectorAll('.swap-btn'),
       roundsBtns: doc.querySelectorAll('.rounds-btn'),
@@ -494,6 +503,12 @@
         btn.setAttribute('aria-pressed', String(active));
       });
 
+      els.countInBtns.forEach((btn) => {
+        const active = Number(btn.dataset.countin) === state.countInDuration;
+        btn.dataset.active = String(active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+
       if (els.customDurInput) {
         els.customDurInput.value = isPreset ? '' : String(state.roundDuration);
         els.customDurInput.placeholder = `${state.roundDuration}s`;
@@ -535,6 +550,15 @@
         btn.dataset.active = String(active);
         btn.setAttribute('aria-pressed', String(active));
       });
+
+      if (els.syncBreakWithTimerBtn) {
+        const syncEnabled = Boolean(state.syncBreakWithTimer);
+        els.syncBreakWithTimerBtn.dataset.active = String(syncEnabled);
+        els.syncBreakWithTimerBtn.setAttribute('aria-pressed', String(syncEnabled));
+        els.syncBreakWithTimerBtn.textContent = syncEnabled
+          ? tr(state, 'audio.syncOn')
+          : tr(state, 'audio.syncOff');
+      }
 
       if (els.autoSwitchBreakBtn) {
         const enabled = Boolean(state.autoSwitchBreak);
@@ -756,7 +780,7 @@
 
         const time = doc.createElement('span');
         time.className = 'text-[10px] font-mono-timer text-zinc-500 shrink-0';
-        time.textContent = formatTimestamp(item.timestamp);
+        time.textContent = formatTimestamp(item.timestamp, state.lang);
 
         topRow.appendChild(title);
         topRow.appendChild(time);
@@ -784,19 +808,24 @@
       });
     }
 
-    function renderAudioControls(state, beatPlaying) {
+    function renderAudioControls(state, beatPlaying, isLoading = false) {
       els.muteIcon.textContent = state.muted ? '🔇' : '🔊';
       els.muteLabel.textContent = state.muted
         ? tr(state, 'header.sfxMuted')
         : tr(state, 'header.sfxOn');
       els.muteBtn.setAttribute('aria-pressed', String(state.muted));
 
-      const beatText = beatPlaying ? tr(state, 'audio.stopBeat') : tr(state, 'audio.playBeat');
+      const beatText = isLoading
+        ? tr(state, 'audio.loadingBtn')
+        : beatPlaying
+        ? tr(state, 'audio.stopBeat')
+        : tr(state, 'audio.playBeat');
       [els.beatToggleBtn, els.displayBeatBtn].forEach((btn) => {
         if (!btn) return;
         btn.textContent = beatText;
-        btn.dataset.active = String(beatPlaying);
-        btn.setAttribute('aria-pressed', String(beatPlaying));
+        btn.disabled = Boolean(isLoading);
+        btn.dataset.active = String(beatPlaying && !isLoading);
+        btn.setAttribute('aria-pressed', String(beatPlaying && !isLoading));
       });
 
       if (els.audioSourceLabel) {
@@ -823,7 +852,10 @@
       els.progressRing.style.strokeDashoffset = String(offset);
 
       const isWarning =
-        state.isRunning && state.timeLeft <= DEFAULTS.warningThresholdSec && state.timeLeft > 0;
+        state.isRunning &&
+        state.phase !== 'countin' &&
+        state.timeLeft <= DEFAULTS.warningThresholdSec &&
+        state.timeLeft > 0;
       els.timerWrapper.classList.toggle('warning-pulse', isWarning);
 
       let ringColor = 'var(--accent-primary)';
@@ -848,6 +880,10 @@
             time: formatTime(state.smokeClockLeft)
           });
         }
+      } else if (state.phase === 'countin') {
+        bannerText = tr(state, 'timer.countIn');
+        ringColor = 'var(--dancer-a)';
+        subText = tr(state, 'timer.countInSub');
       } else if (state.phase === 'done') {
         bannerText = tr(state, 'timer.done');
         ringColor = 'var(--danger)';
