@@ -197,6 +197,13 @@
   const STORAGE_KEY = 'bboyzilla_cypher_timer_v3';
   const LEGACY_STORAGE_KEY = 'bboyzilla_cypher_timer_v2';
 
+  // User Trial Feedback (Formspree) — paste your Formspree URL from https://formspree.io/
+  // Set enabled: false to hide the Feedback button after the user trial.
+  const FEEDBACK = {
+    enabled: true,
+    endpoint: 'https://formspree.io/f/maejakpw'
+  };
+
   const Config = {
     RING_RADIUS,
     RING_CIRCUMFERENCE,
@@ -210,7 +217,8 @@
     BATTLE_ROUNDS_PRESETS,
     DEFAULTS,
     STORAGE_KEY,
-    LEGACY_STORAGE_KEY
+    LEGACY_STORAGE_KEY,
+    FEEDBACK
   };
 
   global.BBoyZilla = global.BBoyZilla || {};

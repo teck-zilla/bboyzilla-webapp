@@ -335,6 +335,13 @@ test('PWA manifest, Service Worker precache list, and compiled Tailwind CSS are 
   assert.equal(html.includes('property="og:image"'), true, 'Expected Open Graph share preview image');
   assert.equal(html.includes('name="twitter:card"'), true, 'Expected Twitter Card meta tag');
   assert.equal(html.includes('id="helpModal"'), true, 'Expected Quick Guide modal');
+  assert.equal(html.includes('id="feedbackModal"'), true, 'Expected Trial Feedback modal');
+  assert.equal(html.includes('id="feedbackBtn"'), true, 'Expected Feedback header button');
+  assert.equal(typeof Config.FEEDBACK.enabled, 'boolean');
+  assert.ok(
+    /^https:\/\/formspree\.io\/f\/[a-z0-9]+$/i.test(Config.FEEDBACK.endpoint),
+    'Expected valid Formspree feedback endpoint'
+  );
   assert.equal(html.includes('id="syncBreakWithTimerBtn"'), true, 'Expected Timer Sync toggle');
   assert.equal(html.includes('data-countin="3"'), true, 'Expected Count-In presets');
 });

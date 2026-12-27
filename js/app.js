@@ -2,7 +2,7 @@
   'use strict';
 
   const { Config, I18n, State, AudioEngine, TimerEngine, UI, PWA } = global.BBoyZilla;
-  const { EPS, BUILT_IN_BREAKS, DEFAULTS } = Config;
+  const { EPS, BUILT_IN_BREAKS, DEFAULTS, FEEDBACK } = Config;
 
   function isEditableTarget(target) {
     if (!target) return false;
@@ -32,6 +32,9 @@
     let isLoadingBreak = false;
     let loadingBreakId = null;
     let helpModalOpen = false;
+    let feedbackModalOpen = false;
+    let feedbackCategory = 'general';
+    let isSubmittingFeedback = false;
 
     function t(key, vars) {
       return I18n ? I18n.t(state.lang, key, vars) : key;
@@ -652,6 +655,163 @@
       els.helpModalBackdrop.addEventListener('click', () => setHelpModalOpen(false));
     }
 
+    // Trial Feedback Modal (Formspree)
+    const feedbackConfig = FEEDBACK || { enabled: false, endpoint: '' };
+
+    function renderFeedbackCategory() {
+      if (!els.feedbackCatBtns) return;
+      els.feedbackCatBtns.forEach((btn) => {
+        const active = btn.dataset.feedbackCat === feedbackCategory;
+        btn.dataset.active = String(active);
+        btn.setAttribute('aria-pressed', String(active));
+      });
+    }
+
+    function setFeedbackStatus(type, message) {
+      if (!els.feedbackStatus) return;
+      if (!message) {
+        els.feedbackStatus.textContent = '';
+        els.feedbackStatus.classList.add('hidden');
+        return;
+      }
+      els.feedbackStatus.textContent = message;
+      els.feedbackStatus.className = `rounded-xl px-3 py-2 text-xs font-mono-timer border ${
+        type === 'success'
+          ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-200'
+          : type === 'warn'
+          ? 'bg-amber-500/15 border-amber-400/50 text-amber-200'
+          : 'bg-red-500/15 border-red-400/50 text-red-200'
+      }`;
+    }
+
+    function setFeedbackModalOpen(open) {
+      feedbackModalOpen = Boolean(open);
+      if (!els.feedbackModal) return;
+      els.feedbackModal.classList.toggle('hidden', !feedbackModalOpen);
+      els.feedbackModal.classList.toggle('flex', feedbackModalOpen);
+      if (feedbackModalOpen) {
+        setFeedbackStatus(null, '');
+        renderFeedbackCategory();
+        if (els.feedbackMessageInput) els.feedbackMessageInput.focus();
+      } else if (els.feedbackBtn) {
+        els.feedbackBtn.focus();
+      }
+    }
+
+    if (els.feedbackBtn) {
+      if (!feedbackConfig.enabled) {
+        els.feedbackBtn.classList.add('hidden');
+      } else {
+        els.feedbackBtn.addEventListener('click', () => setFeedbackModalOpen(true));
+      }
+    }
+    if (els.closeFeedbackModalBtn) {
+      els.closeFeedbackModalBtn.addEventListener('click', () => setFeedbackModalOpen(false));
+    }
+    if (els.feedbackModalBackdrop) {
+      els.feedbackModalBackdrop.addEventListener('click', () => setFeedbackModalOpen(false));
+    }
+    if (els.feedbackCatBtns) {
+      els.feedbackCatBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          feedbackCategory = btn.dataset.feedbackCat || 'general';
+          renderFeedbackCategory();
+        });
+      });
+    }
+
+    if (els.feedbackForm) {
+      els.feedbackForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (isSubmittingFeedback) return;
+
+        // Honeypot spam trap
+        if (els.feedbackGotchaInput && els.feedbackGotchaInput.value.trim() !== '') {
+          setFeedbackModalOpen(false);
+          return;
+        }
+
+        const message = els.feedbackMessageInput ? els.feedbackMessageInput.value.trim() : '';
+        if (!message) {
+          setFeedbackStatus('error', t('feedback.emptyError'));
+          if (els.feedbackMessageInput) els.feedbackMessageInput.focus();
+          return;
+        }
+
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          setFeedbackStatus('warn', t('feedback.offline'));
+          return;
+        }
+
+        const endpoint = (feedbackConfig.endpoint || '').trim();
+        if (!endpoint || endpoint.includes('YOUR_FORMSPREE_ID')) {
+          setFeedbackStatus('warn', t('feedback.notConfigured'));
+          return;
+        }
+
+        const name = els.feedbackNameInput ? els.feedbackNameInput.value.trim() : '';
+        const contact = els.feedbackContactInput ? els.feedbackContactInput.value.trim() : '';
+        const ep = EPS[state.epIndex] || EPS[0];
+        const isStandalone = Boolean(
+          (global.matchMedia && global.matchMedia('(display-mode: standalone)').matches) ||
+            (typeof navigator !== 'undefined' && navigator.standalone === true)
+        );
+
+        const payload = {
+          _subject: `[B-Boy Zilla Trial] ${feedbackCategory.toUpperCase()} feedback`,
+          category: feedbackCategory,
+          message,
+          name: name || '(anonymous)',
+          contact: contact || '(not provided)',
+          appMode: state.mode,
+          activeBreak: `${state.activeBreakId} (${state.bpm} BPM)`,
+          epTheme: ep.short,
+          language: state.lang,
+          displayMode: state.cypherDisplay ? 'cypher-display' : 'standard',
+          pwaStandalone: isStandalone ? 'yes' : 'no',
+          viewport: `${global.innerWidth || 0}x${global.innerHeight || 0}`,
+          userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : ''
+        };
+
+        if (contact && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) {
+          payload._replyto = contact;
+        }
+
+        isSubmittingFeedback = true;
+        if (els.feedbackSubmitBtn) {
+          els.feedbackSubmitBtn.disabled = true;
+          els.feedbackSubmitBtn.textContent = t('feedback.sending');
+        }
+        setFeedbackStatus(null, '');
+
+        try {
+          const response = await global.fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Accept: 'application/json'
+            },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          if (els.feedbackMessageInput) els.feedbackMessageInput.value = '';
+          setFeedbackStatus('success', t('feedback.success'));
+        } catch (_) {
+          setFeedbackStatus('error', t('feedback.sendError'));
+        } finally {
+          isSubmittingFeedback = false;
+          if (els.feedbackSubmitBtn) {
+            els.feedbackSubmitBtn.disabled = false;
+            els.feedbackSubmitBtn.textContent = t('feedback.send');
+          }
+        }
+      });
+    }
+
     // Battle History Log Export & Clear
     if (els.clearHistoryBtn) {
       els.clearHistoryBtn.addEventListener('click', () => {
@@ -692,6 +852,10 @@
     // Keyboard shortcuts (ignore modifiers & editable inputs)
     global.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (feedbackModalOpen) {
+          setFeedbackModalOpen(false);
+          return;
+        }
         if (helpModalOpen) {
           setHelpModalOpen(false);
           return;
@@ -703,6 +867,8 @@
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (isEditableTarget(e.target)) return;
+
+      if (feedbackModalOpen) return;
 
       if (e.key === '?') {
         e.preventDefault();

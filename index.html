@@ -185,6 +185,21 @@
           ?
         </button>
 
+        <button
+          id="feedbackBtn"
+          type="button"
+          aria-haspopup="dialog"
+          aria-controls="feedbackModal"
+          data-i18n-title="tooltip.feedback"
+          title="Send Trial Feedback to Teck-Zilla"
+          class="arcade-btn px-3 py-2 rounded-lg bg-[#161923] border border-white/15 hover:border-white/30 text-xs font-mono-timer font-bold uppercase tracking-wider flex items-center gap-1.5 text-zinc-200"
+        >
+          <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 accent-text shrink-0" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+          <span data-i18n="header.feedback">Feedback</span>
+        </button>
+
         <a
           id="headerBandcampLink"
           href="https://str8buttah.bandcamp.com/album/b-boy-zilla-b-boy-breaks-ep"
@@ -1052,6 +1067,107 @@
           <p data-i18n="help.displayBody">Tap Cypher Display (or press F) for a fullscreen TV/projector view with an on-stage beat switcher. Keys: Space (Start/Pause), N (Skip), R (Reset), M (Mute SFX), B (Play/Stop Beat), F (Display).</p>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Trial Feedback Modal (Formspree) -->
+  <div
+    id="feedbackModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="feedbackModalTitle"
+    class="hidden fixed inset-0 z-50 items-center justify-center p-4"
+  >
+    <div id="feedbackModalBackdrop" class="absolute inset-0 bg-black/75 backdrop-blur-sm"></div>
+    <div class="relative z-10 w-full max-w-lg max-h-[88vh] overflow-y-auto smoke-scroll rounded-2xl bg-[#12141c] border accent-border p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+        <div>
+          <h2 id="feedbackModalTitle" data-i18n="feedback.title" class="font-display text-3xl uppercase tracking-wider text-white leading-none">
+            Send Trial Feedback
+          </h2>
+          <p data-i18n="feedback.subtitle" class="text-[11px] font-mono-timer text-zinc-400 mt-1">
+            Help improve B-Boy Zilla before official launch — report bugs, audio issues, or feature ideas.
+          </p>
+        </div>
+        <button
+          id="closeFeedbackModalBtn"
+          type="button"
+          data-i18n="help.close"
+          class="arcade-btn px-3 py-1.5 rounded-lg bg-[#1a1e2b] border border-white/20 hover:border-white/40 text-xs font-mono-timer font-bold uppercase text-zinc-200 shrink-0"
+        >
+          Close
+        </button>
+      </div>
+
+      <form id="feedbackForm" class="space-y-3" novalidate>
+        <!-- Formspree spam honeypot -->
+        <input id="feedbackGotchaInput" type="text" name="_gotcha" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
+
+        <div class="space-y-1.5">
+          <span data-i18n="feedback.categoryLabel" class="block text-[10px] font-mono-timer uppercase tracking-widest text-zinc-400">Topic</span>
+          <div class="grid grid-cols-3 gap-1.5" role="group" aria-label="Feedback Topic">
+            <button type="button" data-feedback-cat="bug" data-active="false" aria-pressed="false" data-i18n="feedback.catBug" class="feedback-cat-btn pill-btn arcade-btn py-1.5 px-2 rounded-lg border text-xs font-mono-timer font-bold">Bug / Audio</button>
+            <button type="button" data-feedback-cat="feature" data-active="false" aria-pressed="false" data-i18n="feedback.catFeature" class="feedback-cat-btn pill-btn arcade-btn py-1.5 px-2 rounded-lg border text-xs font-mono-timer font-bold">Feature Idea</button>
+            <button type="button" data-feedback-cat="general" data-active="true" aria-pressed="true" data-i18n="feedback.catGeneral" class="feedback-cat-btn pill-btn arcade-btn py-1.5 px-2 rounded-lg border text-xs font-mono-timer font-bold">General</button>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="feedbackMessageInput" data-i18n="feedback.messageLabel" class="block text-[10px] font-mono-timer uppercase tracking-widest text-zinc-400">Your Feedback</label>
+          <textarea
+            id="feedbackMessageInput"
+            name="message"
+            rows="4"
+            maxlength="1500"
+            required
+            data-i18n-placeholder="feedback.messagePlaceholder"
+            placeholder="What worked well, or what broke? (e.g. phone model, audio lag, timer suggestion...)"
+            class="w-full px-3 py-2 rounded-xl bg-black/50 border border-white/15 text-xs font-mono-timer text-white placeholder:text-zinc-500 resize-y"
+          ></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="space-y-1">
+            <label for="feedbackNameInput" data-i18n="feedback.nameLabel" class="block text-[10px] font-mono-timer uppercase tracking-widest text-zinc-400">Name / B-Boy Handle (optional)</label>
+            <input
+              id="feedbackNameInput"
+              type="text"
+              name="name"
+              maxlength="60"
+              data-i18n-placeholder="feedback.namePlaceholder"
+              placeholder="e.g. B-Boy / B-Girl Name"
+              class="w-full px-3 py-2 rounded-lg bg-black/50 border border-white/15 text-xs font-mono-timer text-white placeholder:text-zinc-500"
+            />
+          </div>
+          <div class="space-y-1">
+            <label for="feedbackContactInput" data-i18n="feedback.contactLabel" class="block text-[10px] font-mono-timer uppercase tracking-widest text-zinc-400">Email or IG (optional)</label>
+            <input
+              id="feedbackContactInput"
+              type="text"
+              name="contact"
+              maxlength="100"
+              data-i18n-placeholder="feedback.contactPlaceholder"
+              placeholder="If you want a reply"
+              class="w-full px-3 py-2 rounded-lg bg-black/50 border border-white/15 text-xs font-mono-timer text-white placeholder:text-zinc-500"
+            />
+          </div>
+        </div>
+
+        <p data-i18n="feedback.diagNote" class="text-[10px] font-mono-timer text-zinc-500 leading-relaxed">
+          Automatically includes device type, active mode, and active break to help fix bugs faster.
+        </p>
+
+        <div id="feedbackStatus" role="status" aria-live="polite" class="hidden rounded-xl px-3 py-2 text-xs font-mono-timer border"></div>
+
+        <button
+          id="feedbackSubmitBtn"
+          type="submit"
+          data-i18n="feedback.send"
+          class="arcade-btn w-full py-3 rounded-xl accent-bg font-extrabold uppercase text-xs sm:text-sm tracking-wider accent-glow hover:brightness-110 disabled:opacity-50 disabled:cursor-not-allowed"
+        >
+          Send Feedback
+        </button>
+      </form>
     </div>
   </div>
 

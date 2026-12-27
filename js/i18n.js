@@ -22,6 +22,7 @@
       'header.sfxMuted': 'SFX MUTED',
       'header.bandcampEp': 'Bandcamp EP',
       'header.help': 'Quick Guide',
+      'header.feedback': 'Feedback',
 
       'tooltip.installApp': 'Install B-Boy Zilla App',
       'tooltip.cypherDisplay': 'Big-Screen / Projector Cypher Display Mode (F)',
@@ -29,6 +30,7 @@
       'tooltip.tapTempo': 'Tap rhythmically to match live DJ BPM',
       'tooltip.exportHistory': 'Download history as JSON',
       'tooltip.help': 'Open Quick Guide (?)',
+      'tooltip.feedback': 'Send Trial Feedback to Teck-Zilla',
 
       'ep.selectorLabel': 'Select EP Vibe / Theme',
       'ep.showStreamCard': 'Show Bandcamp Stream Card ▾',
@@ -178,7 +180,28 @@
       'help.deckTitle': '4. Break Deck Mixer (B-Boy Zilla Sound Station)',
       'help.deckBody': 'Play any of the 14 gapless Teck-Zilla break loops offline. Adjust tempo/pitch (0.85x–1.15x), use Auto-Switch to drop a fresh break every round, or turn on Timer Sync so the beat starts and pauses with the timer.',
       'help.displayTitle': '5. Cypher Display & Shortcuts',
-      'help.displayBody': 'Tap Cypher Display (or press F) for a fullscreen TV/projector view with an on-stage beat switcher. Keys: Space (Start/Pause), N (Skip), R (Reset), M (Mute SFX), B (Play/Stop Beat), F (Display).'
+      'help.displayBody': 'Tap Cypher Display (or press F) for a fullscreen TV/projector view with an on-stage beat switcher. Keys: Space (Start/Pause), N (Skip), R (Reset), M (Mute SFX), B (Play/Stop Beat), F (Display).',
+
+      'feedback.title': 'Send Trial Feedback',
+      'feedback.subtitle': 'Help improve B-Boy Zilla before official launch — report bugs, audio issues, or feature ideas.',
+      'feedback.categoryLabel': 'Topic',
+      'feedback.catBug': 'Bug / Audio',
+      'feedback.catFeature': 'Feature Idea',
+      'feedback.catGeneral': 'General',
+      'feedback.messageLabel': 'Your Feedback',
+      'feedback.messagePlaceholder': 'What worked well, or what broke? (e.g. phone model, audio lag, timer suggestion...)',
+      'feedback.nameLabel': 'Name / B-Boy Handle (optional)',
+      'feedback.namePlaceholder': 'e.g. B-Boy / B-Girl Name',
+      'feedback.contactLabel': 'Email or IG (optional)',
+      'feedback.contactPlaceholder': 'If you want a reply',
+      'feedback.diagNote': 'Automatically includes device type, active mode, and active break to help fix bugs faster.',
+      'feedback.send': 'Send Feedback',
+      'feedback.sending': 'Sending...',
+      'feedback.success': 'Thank you! Your feedback has been sent to Teck-Zilla.',
+      'feedback.offline': 'You are offline. Reconnect to the internet to send feedback.',
+      'feedback.notConfigured': 'Feedback endpoint is not configured yet. Add your Formspree ID in js/config.js.',
+      'feedback.emptyError': 'Please enter a short message before sending.',
+      'feedback.sendError': 'Could not send right now. Please try again in a moment.'
     },
 
     fr: {
@@ -193,6 +216,7 @@
       'header.sfxMuted': 'SFX COUPÉ',
       'header.bandcampEp': 'EP Bandcamp',
       'header.help': 'Guide Rapide',
+      'header.feedback': 'Avis',
 
       'tooltip.installApp': 'Installer l’application B-Boy Zilla',
       'tooltip.cypherDisplay': 'Mode Grand Écran / Projecteur (F)',
@@ -200,6 +224,7 @@
       'tooltip.tapTempo': 'Tapez en rythme pour caler le BPM',
       'tooltip.exportHistory': 'Télécharger l’historique en JSON',
       'tooltip.help': 'Ouvrir le Guide Rapide (?)',
+      'tooltip.feedback': 'Envoyer un avis sur le test à Teck-Zilla',
 
       'ep.selectorLabel': 'Choisir l’Ambiance / Thème EP',
       'ep.showStreamCard': 'Afficher la Carte Bandcamp ▾',
@@ -349,7 +374,28 @@
       'help.deckTitle': '4. Break Deck Mixer (B-Boy Zilla Sound Station)',
       'help.deckBody': 'Jouez les 14 breaks sans coupure de Teck-Zilla hors-ligne. Ajustez la vitesse (0.85x–1.15x), activez Auto-Change pour changer de break à chaque passage ou Synchro Chrono pour lier le beat au chrono.',
       'help.displayTitle': '5. Mode Projecteur & Raccourcis',
-      'help.displayBody': 'Cliquez sur Mode Projecteur (ou F) pour le plein écran TV/vidéoprojecteur avec sélecteur de beat. Touches : Espace (Lancer/Pause), N (Suivant), R (Réinit.), M (Muet), B (Beat), F (Projecteur).'
+      'help.displayBody': 'Cliquez sur Mode Projecteur (ou F) pour le plein écran TV/vidéoprojecteur avec sélecteur de beat. Touches : Espace (Lancer/Pause), N (Suivant), R (Réinit.), M (Muet), B (Beat), F (Projecteur).',
+
+      'feedback.title': 'Envoyer un Avis (Test)',
+      'feedback.subtitle': 'Aidez à améliorer B-Boy Zilla avant le lancement — signalez un bug, un souci audio ou une idée.',
+      'feedback.categoryLabel': 'Sujet',
+      'feedback.catBug': 'Bug / Audio',
+      'feedback.catFeature': 'Idée',
+      'feedback.catGeneral': 'Général',
+      'feedback.messageLabel': 'Votre Message',
+      'feedback.messagePlaceholder': 'Qu’est-ce qui marche bien ou pose problème ? (modèle de téléphone, audio, chrono...)',
+      'feedback.nameLabel': 'Nom / Blase (optionnel)',
+      'feedback.namePlaceholder': 'ex. Nom B-Boy / B-Girl',
+      'feedback.contactLabel': 'Email ou IG (optionnel)',
+      'feedback.contactPlaceholder': 'Si vous souhaitez une réponse',
+      'feedback.diagNote': 'Inclut automatiquement votre appareil, mode actif et break en cours pour corriger les bugs plus vite.',
+      'feedback.send': 'Envoyer',
+      'feedback.sending': 'Envoi...',
+      'feedback.success': 'Merci ! Votre avis a bien été envoyé à Teck-Zilla.',
+      'feedback.offline': 'Vous êtes hors-ligne. Reconnectez-vous à Internet pour envoyer votre message.',
+      'feedback.notConfigured': 'Le lien Formspree n’est pas encore configuré dans js/config.js.',
+      'feedback.emptyError': 'Veuillez écrire un court message avant d’envoyer.',
+      'feedback.sendError': 'Envoi impossible pour le moment. Veuillez réessayer.'
     },
 
     es: {
@@ -364,6 +410,7 @@
       'header.sfxMuted': 'SFX SILENCIO',
       'header.bandcampEp': 'EP Bandcamp',
       'header.help': 'Guía Rápida',
+      'header.feedback': 'Opinión',
 
       'tooltip.installApp': 'Instalar la app B-Boy Zilla',
       'tooltip.cypherDisplay': 'Modo Pantalla Grande / Proyector (F)',
@@ -371,6 +418,7 @@
       'tooltip.tapTempo': 'Pulsa al ritmo para igualar el BPM',
       'tooltip.exportHistory': 'Descargar historial en JSON',
       'tooltip.help': 'Abrir Guía Rápida (?)',
+      'tooltip.feedback': 'Enviar comentarios de prueba a Teck-Zilla',
 
       'ep.selectorLabel': 'Elegir Vibra / Tema de EP',
       'ep.showStreamCard': 'Mostrar Tarjeta de Bandcamp ▾',
@@ -520,7 +568,28 @@
       'help.deckTitle': '4. Break Deck Mixer (B-Boy Zilla Sound Station)',
       'help.deckBody': 'Reproduce los 14 breaks continuos de Teck-Zilla sin conexión. Ajusta la velocidad (0.85x–1.15x), activa Auto-Cambio para rotar break en cada ronda o Sincro Reloj para iniciar el beat con el cronómetro.',
       'help.displayTitle': '5. Modo Proyector y Atajos',
-      'help.displayBody': 'Pulsa Modo Proyector (o F) para pantalla completa en TV/proyector con selector de beats. Teclas: Espacio (Iniciar/Pausa), N (Saltar), R (Reiniciar), M (Silencio), B (Beat), F (Proyector).'
+      'help.displayBody': 'Pulsa Modo Proyector (o F) para pantalla completa en TV/proyector con selector de beats. Teclas: Espacio (Iniciar/Pausa), N (Saltar), R (Reiniciar), M (Silencio), B (Beat), F (Proyector).',
+
+      'feedback.title': 'Enviar Comentarios (Prueba)',
+      'feedback.subtitle': 'Ayuda a mejorar B-Boy Zilla antes del lanzamiento — reporta errores, audio o ideas.',
+      'feedback.categoryLabel': 'Tema',
+      'feedback.catBug': 'Error / Audio',
+      'feedback.catFeature': 'Idea',
+      'feedback.catGeneral': 'General',
+      'feedback.messageLabel': 'Tu Mensaje',
+      'feedback.messagePlaceholder': '¿Qué funcionó bien o qué falló? (teléfono, audio, cronómetro...)',
+      'feedback.nameLabel': 'Nombre / Apodo (opcional)',
+      'feedback.namePlaceholder': 'ej. Nombre B-Boy / B-Girl',
+      'feedback.contactLabel': 'Email o IG (opcional)',
+      'feedback.contactPlaceholder': 'Si deseas respuesta',
+      'feedback.diagNote': 'Incluye automáticamente tu dispositivo, modo activo y break actual para resolver fallos más rápido.',
+      'feedback.send': 'Enviar',
+      'feedback.sending': 'Enviando...',
+      'feedback.success': '¡Gracias! Tus comentarios se han enviado a Teck-Zilla.',
+      'feedback.offline': 'Estás sin conexión. Conéctate a Internet para enviar tus comentarios.',
+      'feedback.notConfigured': 'El enlace de Formspree aún no está configurado en js/config.js.',
+      'feedback.emptyError': 'Escribe un mensaje corto antes de enviar.',
+      'feedback.sendError': 'No se pudo enviar ahora. Inténtalo de nuevo en un momento.'
     }
   };
 
