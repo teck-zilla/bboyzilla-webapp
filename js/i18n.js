@@ -44,7 +44,7 @@
       'ep.desc.zilla-3': 'Kaiju-sized drums for final rounds & 7-to-Smoke heat. Stream or grab Volume III directly on Bandcamp.',
       'ep.offlineNote': 'Offline mode active — Bandcamp streaming will reconnect automatically when online.',
       'ep.offlineBadge': 'Offline • Built-In Break Deck Ready',
-      'ep.offlineCaption': 'You are offline. Play any of the 6 built-in Teck-Zilla breaks in the Break Deck below.',
+      'ep.offlineCaption': 'You are offline. Play any of the 14 built-in Teck-Zilla breaks in the Break Deck below.',
       'ep.openOnBandcamp': 'Open EP on Bandcamp ↗',
 
       'mode.solo': 'Solo Lab',
@@ -176,7 +176,7 @@
       'help.smokeTitle': '3. 7-to-Smoke Rotation Queue',
       'help.smokeBody': 'Tap Holder +1, Chal +1, or Tie to rotate all 8 dancers automatically alongside the 25:00 battle clock. Click any name in the queue list to rename a dancer, or tap Undo to fix a call.',
       'help.deckTitle': '4. Break Deck Mixer (B-Boy Zilla Sound Station)',
-      'help.deckBody': 'Play any of the 6 gapless Teck-Zilla break loops offline. Adjust tempo/pitch (0.85x–1.15x), use Auto-Switch to drop a fresh break every round, or turn on Timer Sync so the beat starts and pauses with the timer.',
+      'help.deckBody': 'Play any of the 14 gapless Teck-Zilla break loops offline. Adjust tempo/pitch (0.85x–1.15x), use Auto-Switch to drop a fresh break every round, or turn on Timer Sync so the beat starts and pauses with the timer.',
       'help.displayTitle': '5. Cypher Display & Shortcuts',
       'help.displayBody': 'Tap Cypher Display (or press F) for a fullscreen TV/projector view with an on-stage beat switcher. Keys: Space (Start/Pause), N (Skip), R (Reset), M (Mute SFX), B (Play/Stop Beat), F (Display).'
     },
@@ -215,7 +215,7 @@
       'ep.desc.zilla-3': 'Batteries titanesques pour les finales et les 7-to-Smoke brûlants. Écoutez ou téléchargez le Volume III sur Bandcamp.',
       'ep.offlineNote': 'Mode hors-ligne actif — le streaming Bandcamp se reconnectera automatiquement en ligne.',
       'ep.offlineBadge': 'Hors-Ligne • Platine Breaks Prête',
-      'ep.offlineCaption': 'Vous êtes hors-ligne. Lancez l’un des 6 breaks Teck-Zilla intégrés dans la Platine Breaks.',
+      'ep.offlineCaption': 'Vous êtes hors-ligne. Lancez l’un des 14 breaks Teck-Zilla intégrés dans la Platine Breaks.',
       'ep.openOnBandcamp': 'Ouvrir l’EP sur Bandcamp ↗',
 
       'mode.solo': 'Solo Lab',
@@ -347,7 +347,7 @@
       'help.smokeTitle': '3. File 7-to-Smoke',
       'help.smokeBody': 'Cliquez sur Tenant +1, Chal +1 ou Égalité pour faire tourner les 8 danseurs avec le chrono de 25:00. Cliquez sur un nom pour le modifier ou sur Annuler en cas d’erreur.',
       'help.deckTitle': '4. Break Deck Mixer (B-Boy Zilla Sound Station)',
-      'help.deckBody': 'Jouez les 6 breaks sans coupure de Teck-Zilla hors-ligne. Ajustez la vitesse (0.85x–1.15x), activez Auto-Change pour changer de break à chaque passage ou Synchro Chrono pour lier le beat au chrono.',
+      'help.deckBody': 'Jouez les 14 breaks sans coupure de Teck-Zilla hors-ligne. Ajustez la vitesse (0.85x–1.15x), activez Auto-Change pour changer de break à chaque passage ou Synchro Chrono pour lier le beat au chrono.',
       'help.displayTitle': '5. Mode Projecteur & Raccourcis',
       'help.displayBody': 'Cliquez sur Mode Projecteur (ou F) pour le plein écran TV/vidéoprojecteur avec sélecteur de beat. Touches : Espace (Lancer/Pause), N (Suivant), R (Réinit.), M (Muet), B (Beat), F (Projecteur).'
     },
@@ -386,7 +386,7 @@
       'ep.desc.zilla-3': 'Baterías descomunales para finales y calor de 7-to-Smoke. Escucha o consigue el Volumen III en Bandcamp.',
       'ep.offlineNote': 'Modo sin conexión — el streaming de Bandcamp se reconectará al volver en línea.',
       'ep.offlineBadge': 'Sin Conexión • Mesa de Breaks Lista',
-      'ep.offlineCaption': 'Estás sin conexión. Reproduce cualquiera de los 6 breaks de Teck-Zilla integrados abajo.',
+      'ep.offlineCaption': 'Estás sin conexión. Reproduce cualquiera de los 14 breaks de Teck-Zilla integrados abajo.',
       'ep.openOnBandcamp': 'Abrir EP en Bandcamp ↗',
 
       'mode.solo': 'Solo Lab',
@@ -518,7 +518,7 @@
       'help.smokeTitle': '3. Fila 7-to-Smoke',
       'help.smokeBody': 'Pulsa Defensor +1, Retador +1 o Empate para rotar a los 8 bailarines junto al reloj de 25:00. Haz clic en cualquier nombre para editarlo o en Deshacer si te equivocas.',
       'help.deckTitle': '4. Break Deck Mixer (B-Boy Zilla Sound Station)',
-      'help.deckBody': 'Reproduce los 6 breaks continuos de Teck-Zilla sin conexión. Ajusta la velocidad (0.85x–1.15x), activa Auto-Cambio para rotar break en cada ronda o Sincro Reloj para iniciar el beat con el cronómetro.',
+      'help.deckBody': 'Reproduce los 14 breaks continuos de Teck-Zilla sin conexión. Ajusta la velocidad (0.85x–1.15x), activa Auto-Cambio para rotar break en cada ronda o Sincro Reloj para iniciar el beat con el cronómetro.',
       'help.displayTitle': '5. Modo Proyector y Atajos',
       'help.displayBody': 'Pulsa Modo Proyector (o F) para pantalla completa en TV/proyector con selector de beats. Teclas: Espacio (Iniciar/Pausa), N (Saltar), R (Reiniciar), M (Silencio), B (Beat), F (Proyector).'
     }

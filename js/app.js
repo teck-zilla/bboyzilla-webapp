@@ -549,8 +549,8 @@
       els.beatVolSlider.addEventListener('change', persist);
     }
 
-    // Cypher Display Beat Selector (dropdown + prev/next cycle buttons)
-    function cycleDisplayBeat(direction) {
+    // Break Deck & Cypher Display Beat Switcher (dropdown + prev/next cycle buttons)
+    function cycleBreak(direction) {
       const tracks = BUILT_IN_BREAKS || [];
       if (tracks.length === 0) return;
       const currentIdx = tracks.findIndex((b) => b.id === state.activeBreakId);
@@ -558,7 +558,14 @@
         currentIdx === -1
           ? 0
           : (currentIdx + direction + tracks.length) % tracks.length;
-      selectBuiltInBreak(tracks[nextIdx].id, true);
+      const targetId = tracks[nextIdx].id;
+      selectBuiltInBreak(targetId, true);
+      const activeBtn = Array.from(els.builtinBreakBtns || []).find(
+        (b) => b.dataset.break === targetId
+      );
+      if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+        activeBtn.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }
     }
 
     if (els.displayBeatSelect) {
@@ -568,10 +575,16 @@
       });
     }
     if (els.displayPrevBeatBtn) {
-      els.displayPrevBeatBtn.addEventListener('click', () => cycleDisplayBeat(-1));
+      els.displayPrevBeatBtn.addEventListener('click', () => cycleBreak(-1));
     }
     if (els.displayNextBeatBtn) {
-      els.displayNextBeatBtn.addEventListener('click', () => cycleDisplayBeat(1));
+      els.displayNextBeatBtn.addEventListener('click', () => cycleBreak(1));
+    }
+    if (els.breakPrevBtn) {
+      els.breakPrevBtn.addEventListener('click', () => cycleBreak(-1));
+    }
+    if (els.breakNextBtn) {
+      els.breakNextBtn.addEventListener('click', () => cycleBreak(1));
     }
 
     if (els.sampleRateSlider) {

@@ -100,6 +100,62 @@
       bpm: 120,
       bars: 8,
       src: 'assets/audio/zilla6-break.mp3'
+    },
+    {
+      id: 'attack-of-the-bboy-1',
+      label: 'Attack of the B-Boy 1',
+      bpm: 116,
+      bars: 8,
+      src: 'assets/audio/attack-of-the-bboy-1.mp3'
+    },
+    {
+      id: 'attack-of-the-bboy-2',
+      label: 'Attack of the B-Boy 2',
+      bpm: 116,
+      bars: 8,
+      src: 'assets/audio/attack-of-the-bboy-2.mp3'
+    },
+    {
+      id: 'goat-bboy',
+      label: 'GOAT B-Boy',
+      bpm: 115,
+      bars: 8,
+      src: 'assets/audio/goat-bboy.mp3'
+    },
+    {
+      id: 'jimmy-and-billy-the-b-boys',
+      label: 'Jimmy & Billy The B-Boys',
+      bpm: 118,
+      bars: 8,
+      src: 'assets/audio/jimmy-and-billy-the-b-boys.mp3'
+    },
+    {
+      id: 'open-fire-bboy',
+      label: 'Open Fire B-Boy',
+      bpm: 116,
+      bars: 8,
+      src: 'assets/audio/open-fire-bboy.mp3'
+    },
+    {
+      id: 'return-of-bboyzilla',
+      label: 'Return of B-Boy Zilla',
+      bpm: 117,
+      bars: 8,
+      src: 'assets/audio/return-of-bboyzilla.mp3'
+    },
+    {
+      id: 'skelewu-bboys',
+      label: 'Skelewu B-Boys',
+      bpm: 120,
+      bars: 8,
+      src: 'assets/audio/skelewu-bboys.mp3'
+    },
+    {
+      id: 'slap-instrumental',
+      label: 'Slap Instrumental',
+      bpm: 107,
+      bars: 8,
+      src: 'assets/audio/slap-instrumental.mp3'
     }
   ];
 

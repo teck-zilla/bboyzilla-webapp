@@ -126,6 +126,9 @@
       beatVolSlider: doc.getElementById('beatVolSlider'),
       beatVolValue: doc.getElementById('beatVolValue'),
       builtInBreaksGrid: doc.getElementById('builtInBreaksGrid'),
+      breakCounterLabel: doc.getElementById('breakCounterLabel'),
+      breakPrevBtn: doc.getElementById('breakPrevBtn'),
+      breakNextBtn: doc.getElementById('breakNextBtn'),
       syncBreakWithTimerBtn: doc.getElementById('syncBreakWithTimerBtn'),
       autoSwitchBreakBtn: doc.getElementById('autoSwitchBreakBtn'),
       sampleControlsBar: doc.getElementById('sampleControlsBar'),
@@ -550,6 +553,13 @@
         btn.dataset.active = String(active);
         btn.setAttribute('aria-pressed', String(active));
       });
+
+      if (els.breakCounterLabel) {
+        const tracks = BUILT_IN_BREAKS || [];
+        const idx = tracks.findIndex((b) => b.id === state.activeBreakId);
+        els.breakCounterLabel.textContent =
+          tracks.length > 0 ? `${idx >= 0 ? idx + 1 : 1}/${tracks.length}` : '0/0';
+      }
 
       if (els.syncBreakWithTimerBtn) {
         const syncEnabled = Boolean(state.syncBreakWithTimer);

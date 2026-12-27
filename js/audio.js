@@ -171,14 +171,21 @@
     let loopStart = startSample / sr;
     let loopEnd = endSample / sr;
 
-    // 3. Snap loopEnd to exact musical bar duration when within 1-2 MP3 frames (~45ms)
+    // 3. Enforce strict musical bar grid so zero audio remainder ever plays past the final beat
     const nativeBpm = Number(options.nativeBpm);
     const bars = Number(options.bars);
     if (Number.isFinite(nativeBpm) && nativeBpm > 0 && Number.isFinite(bars) && bars > 0) {
       const expectedSec = (bars * 4 * 60) / nativeBpm;
       const detectedSec = loopEnd - loopStart;
-      if (Math.abs(detectedSec - expectedSec) <= 0.045 && loopStart + expectedSec <= duration) {
-        loopEnd = loopStart + expectedSec;
+      // If the file contains the full musical loop (even with trailing padding or reverb remainder),
+      // clamp strictly to exact bar length so no audio remainder leaks past the downbeat.
+      if (detectedSec >= expectedSec - 0.06) {
+        if (loopStart + expectedSec <= duration) {
+          loopEnd = loopStart + expectedSec;
+        } else if (duration >= expectedSec) {
+          loopStart = Math.max(0, duration - expectedSec);
+          loopEnd = duration;
+        }
       }
     }
 
@@ -187,6 +194,50 @@
     }
 
     return { loopStart, loopEnd };
+  }
+
+  /**
+   * Slices a decoded AudioBuffer to the exact sample-accurate loop window [loopStart, loopEnd),
+   * discarding 100% of leading MP3 encoder silence and trailing audio remainder, and applies
+   * a 1.5ms tail micro-fade so trimmed remainders wrap into Beat 1 with zero clicks.
+   */
+  function buildSeamlessLoopBuffer(ctx, decoded, loopStart, loopEnd) {
+    if (!ctx || typeof ctx.createBuffer !== 'function' || !decoded || !decoded.sampleRate) {
+      return { buffer: decoded, loopStart, loopEnd };
+    }
+
+    const sr = decoded.sampleRate;
+    const totalSamples = decoded.length;
+    const startSample = Math.max(0, Math.min(totalSamples - 1, Math.round(loopStart * sr)));
+    const endSample = Math.max(startSample + 1, Math.min(totalSamples, Math.round(loopEnd * sr)));
+    const loopFrames = endSample - startSample;
+
+    if (loopFrames < Math.round(sr * 0.1)) {
+      return { buffer: decoded, loopStart, loopEnd };
+    }
+
+    const numChannels = Math.max(1, decoded.numberOfChannels || 1);
+    const sliced = ctx.createBuffer(numChannels, loopFrames, sr);
+    const fadeOutSamples = Math.min(Math.round(sr * 0.0015), Math.floor(loopFrames / 4));
+
+    for (let c = 0; c < numChannels; c++) {
+      const srcData = decoded.getChannelData(c);
+      const dstData = sliced.getChannelData(c);
+      dstData.set(srcData.subarray(startSample, endSample));
+
+      // Micro-fade the final ~1.5ms to zero so hard-trimmed remainders never click on wrap
+      for (let i = 0; i < fadeOutSamples; i++) {
+        const idx = loopFrames - fadeOutSamples + i;
+        const gain = 1 - (i + 1) / fadeOutSamples;
+        dstData[idx] *= gain;
+      }
+    }
+
+    return {
+      buffer: sliced,
+      loopStart: 0,
+      loopEnd: sliced.duration
+    };
   }
 
   function createAudioEngine(options = {}) {
@@ -561,27 +612,28 @@
         try {
           const decoded = await decodeAudioDataSafe(ctx, arrayBuffer);
           const bounds = computeLoopBounds(decoded, { nativeBpm: resolvedBpm, bars });
+          const seamless = buildSeamlessLoopBuffer(ctx, decoded, bounds.loopStart, bounds.loopEnd);
           decodedBufferCache.set(url, {
-            buffer: decoded,
-            loopStart: bounds.loopStart,
-            loopEnd: bounds.loopEnd
+            buffer: seamless.buffer,
+            loopStart: seamless.loopStart,
+            loopEnd: seamless.loopEnd
           });
           if (gen !== loadGeneration) {
             return { name: customName, bpm, playbackRate: samplePlaybackRate, stale: true };
           }
           fallbackAudioUrl = null;
           fallbackAudioKey = null;
-          customBuffer = decoded;
-          customLoopStart = bounds.loopStart;
-          customLoopEnd = bounds.loopEnd;
+          customBuffer = seamless.buffer;
+          customLoopStart = seamless.loopStart;
+          customLoopEnd = seamless.loopEnd;
           customName = String(label || 'Built-In Break').slice(0, 48);
           applyTrackTempo();
           if (beatPlaying) startCustomSource(ctx);
           return {
             name: customName,
-            durationSec: bounds.loopEnd - bounds.loopStart,
-            loopStart: bounds.loopStart,
-            loopEnd: bounds.loopEnd,
+            durationSec: seamless.loopEnd - seamless.loopStart,
+            loopStart: seamless.loopStart,
+            loopEnd: seamless.loopEnd,
             bpm,
             playbackRate: samplePlaybackRate,
             stale: false
@@ -790,7 +842,7 @@
     };
   }
 
-  const AudioModule = { createAudioEngine, computeLoopBounds };
+  const AudioModule = { createAudioEngine, computeLoopBounds, buildSeamlessLoopBuffer };
 
   global.BBoyZilla = global.BBoyZilla || {};
   global.BBoyZilla.AudioEngine = AudioModule;

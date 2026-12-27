@@ -12,7 +12,7 @@
   <meta property="og:title" content="B-Boy Zilla — Cypher &amp; Battle Timer" />
   <meta
     property="og:description"
-    content="Offline-ready breaking cypher &amp; battle timer with Solo Lab, 1v1 Battle, 7-to-Smoke rotation queue, and 6 gapless Teck-Zilla break loops."
+    content="Offline-ready breaking cypher &amp; battle timer with Solo Lab, 1v1 Battle, 7-to-Smoke rotation queue, and 14 gapless Teck-Zilla break loops."
   />
   <meta property="og:image" content="https://bboyzilla-webapp.vercel.app/assets/images/bboyzilla1.jpg" />
   <meta property="og:image:alt" content="Teck-Zilla — B-Boy Zilla (B-Boy Breaks EP) cover artwork" />
@@ -20,7 +20,7 @@
   <meta name="twitter:title" content="B-Boy Zilla — Cypher &amp; Battle Timer" />
   <meta
     name="twitter:description"
-    content="Offline-ready breaking cypher &amp; battle timer with Solo Lab, 1v1 Battle, 7-to-Smoke rotation queue, and 6 gapless Teck-Zilla break loops."
+    content="Offline-ready breaking cypher &amp; battle timer with Solo Lab, 1v1 Battle, 7-to-Smoke rotation queue, and 14 gapless Teck-Zilla break loops."
   />
   <meta name="twitter:image" content="https://bboyzilla-webapp.vercel.app/assets/images/bboyzilla1.jpg" />
   <meta name="theme-color" content="#0a0b0f" />
@@ -831,10 +831,35 @@
             </button>
           </div>
 
-          <!-- Built-In B-Boy Zilla Break Loops (rendered dynamically from js/config.js) -->
+          <!-- Built-In B-Boy Zilla Break Loops (All list rendered dynamically from js/config.js) -->
           <div class="space-y-1.5">
             <div class="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-mono-timer uppercase tracking-widest text-zinc-400">
-              <span data-i18n="audio.builtInHeading">Teck-Zilla Break Loops</span>
+              <div class="flex items-center gap-1.5">
+                <span data-i18n="audio.builtInHeading">Teck-Zilla Break Loops</span>
+                <span id="breakCounterLabel" class="accent-text font-bold">1/14</span>
+                <div class="inline-flex items-center gap-0.5">
+                  <button
+                    id="breakPrevBtn"
+                    type="button"
+                    aria-label="Previous beat"
+                    data-i18n-title="display.prevBeat"
+                    title="Previous Beat"
+                    class="arcade-btn w-5 h-5 rounded bg-[#1a1e2b] hover:bg-white/10 border border-white/15 text-[9px] text-zinc-200 flex items-center justify-center"
+                  >
+                    ◀
+                  </button>
+                  <button
+                    id="breakNextBtn"
+                    type="button"
+                    aria-label="Next beat"
+                    data-i18n-title="display.nextBeat"
+                    title="Next Beat"
+                    class="arcade-btn w-5 h-5 rounded bg-[#1a1e2b] hover:bg-white/10 border border-white/15 text-[9px] text-zinc-200 flex items-center justify-center"
+                  >
+                    ▶
+                  </button>
+                </div>
+              </div>
               <div class="flex items-center gap-1 flex-wrap justify-end">
                 <button
                   id="syncBreakWithTimerBtn"
@@ -862,7 +887,7 @@
             </div>
             <div
               id="builtInBreaksGrid"
-              class="smoke-scroll grid grid-cols-2 gap-1.5 max-h-52 overflow-y-auto pr-0.5"
+              class="smoke-scroll grid grid-cols-2 gap-1.5 max-h-60 overflow-y-auto pr-0.5"
               role="group"
               aria-label="Built-In B-Boy Zilla Break Loops"
             ></div>
@@ -1020,7 +1045,7 @@
         </div>
         <div class="rounded-xl bg-black/40 border border-white/10 p-3 space-y-1">
           <h3 data-i18n="help.deckTitle" class="text-sm font-bold accent-text uppercase tracking-wider">4. Break Deck Mixer (B-Boy Zilla Sound Station)</h3>
-          <p data-i18n="help.deckBody">Play any of the 6 gapless Teck-Zilla break loops offline. Adjust tempo/pitch (0.85x–1.15x), use Auto-Switch to drop a fresh break every round, or turn on Timer Sync so the beat starts and pauses with the timer.</p>
+          <p data-i18n="help.deckBody">Play any of the 14 gapless Teck-Zilla break loops offline. Adjust tempo/pitch (0.85x–1.15x), use Auto-Switch to drop a fresh break every round, or turn on Timer Sync so the beat starts and pauses with the timer.</p>
         </div>
         <div class="rounded-xl bg-black/40 border border-white/10 p-3 space-y-1">
           <h3 data-i18n="help.displayTitle" class="text-sm font-bold accent-text uppercase tracking-wider">5. Cypher Display &amp; Shortcuts</h3>

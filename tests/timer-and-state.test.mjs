@@ -311,9 +311,14 @@ test('PWA manifest, Service Worker precache list, and compiled Tailwind CSS are 
 
   const swSource = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const precacheBlock = swSource.match(/APP_SHELL_ASSETS\s*=\s*\[([\s\S]*?)\]/);
+  const audioBlock = swSource.match(/AUDIO_ASSETS\s*=\s*\[([\s\S]*?)\]/);
   assert.ok(precacheBlock, 'Expected APP_SHELL_ASSETS array in sw.js');
-  const assets = [...precacheBlock[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
-  assert.ok(assets.length > 10);
+  assert.ok(audioBlock, 'Expected AUDIO_ASSETS array in sw.js');
+  const assets = [
+    ...[...precacheBlock[1].matchAll(/'([^']+)'/g)].map((m) => m[1]),
+    ...[...audioBlock[1].matchAll(/'([^']+)'/g)].map((m) => m[1])
+  ];
+  assert.ok(assets.length > 20);
   for (const asset of assets) {
     if (asset === './') continue;
     const rel = asset.replace(/^\.\//, '');
@@ -334,7 +339,7 @@ test('PWA manifest, Service Worker precache list, and compiled Tailwind CSS are 
   assert.equal(html.includes('data-countin="3"'), true, 'Expected Count-In presets');
 });
 
-test('Built-in Teck-Zilla break loops exist, are cached in sw.js, and auto-sync BPM', async () => {
+test('Built-in Teck-Zilla break loops exist, use URL-safe slugs, are cached in sw.js, and auto-sync BPM', async () => {
   assert.deepEqual(
     Config.BUILT_IN_BREAKS.map((b) => b.label),
     [
@@ -343,7 +348,15 @@ test('Built-in Teck-Zilla break loops exist, are cached in sw.js, and auto-sync 
       'Open Up B-Boy',
       "Dumebi's B-Boy",
       'Radio B-Boy',
-      'Nothing but JB B-boys'
+      'Nothing but JB B-boys',
+      'Attack of the B-Boy 1',
+      'Attack of the B-Boy 2',
+      'GOAT B-Boy',
+      'Jimmy & Billy The B-Boys',
+      'Open Fire B-Boy',
+      'Return of B-Boy Zilla',
+      'Skelewu B-Boys',
+      'Slap Instrumental'
     ]
   );
 
@@ -352,10 +365,17 @@ test('Built-in Teck-Zilla break loops exist, are cached in sw.js, and auto-sync 
 
   for (const track of Config.BUILT_IN_BREAKS) {
     assert.ok(fs.existsSync(path.join(ROOT, track.src)), `Missing audio file: ${track.src}`);
+    assert.ok(
+      /^assets\/audio\/[a-z0-9-]+\.mp3$/.test(track.src),
+      `Expected URL-safe lowercase slug for ${track.src}`
+    );
     assert.ok(track.bpm >= 80 && track.bpm <= 145, `BPM out of range for ${track.id}`);
     assert.ok(swSource.includes(`./${track.src}`), `Expected ${track.src} in sw.js precache`);
   }
   assert.ok(html.includes('id="builtInBreaksGrid"'), 'Expected data-driven #builtInBreaksGrid container');
+  assert.ok(html.includes('id="breakPrevBtn"'), 'Expected #breakPrevBtn quick switcher');
+  assert.ok(html.includes('id="breakNextBtn"'), 'Expected #breakNextBtn quick switcher');
+  assert.ok(html.includes('id="breakCounterLabel"'), 'Expected #breakCounterLabel track counter');
   assert.ok(html.includes('Break Deck Mixer'), 'Expected renamed Break Deck Mixer heading');
   assert.ok(html.includes('B-Boy Zilla Sound Station'), 'Expected renamed B-Boy Zilla Sound Station subtitle');
   assert.equal(html.includes('beat-pattern-btn'), false, 'Synth Drum Grooves buttons should be removed');
@@ -364,8 +384,8 @@ test('Built-in Teck-Zilla break loops exist, are cached in sw.js, and auto-sync 
   const invalid = State.createInitialState({ activeBreakId: 'does-not-exist' });
   assert.equal(invalid.activeBreakId, 'zilla1');
 
-  const valid = State.createInitialState({ activeBreakId: 'zilla3' });
-  assert.equal(valid.activeBreakId, 'zilla3');
+  const valid = State.createInitialState({ activeBreakId: 'slap-instrumental' });
+  assert.equal(valid.activeBreakId, 'slap-instrumental');
 
   // AudioEngine auto-matches BPM and syncs playbackRate when BPM changes
   const audio = AudioEngine.createAudioEngine();
@@ -381,16 +401,17 @@ test('Built-in Teck-Zilla break loops exist, are cached in sw.js, and auto-sync 
   assert.equal(slowed.bpm, 114);
 });
 
-test('computeLoopBounds trims MP3 leading/trailing silence and snaps to exact 8-bar grid', () => {
+test('computeLoopBounds and buildSeamlessLoopBuffer strip MP3 padding and all audio remainder past bar 8', () => {
   const sr = 44100;
   const leadSamples = Math.round(sr * 0.026); // 26ms MP3 encoder delay
   const bodySamples = Math.round(sr * 16.0); // Exact 8 bars at 120 BPM
+  const remainderSamples = Math.round(sr * 0.18); // 180ms loud trailing audio remainder
   const trailSamples = Math.round(sr * 0.018); // 18ms trailing frame padding
-  const total = leadSamples + bodySamples + trailSamples;
+  const total = leadSamples + bodySamples + remainderSamples + trailSamples;
 
   const pcm = new Float32Array(total);
-  // Fill body with sine wave (starts cleanly at zero-crossing)
-  for (let i = 0; i < bodySamples; i++) {
+  // Fill body AND remainder with non-zero audio
+  for (let i = 0; i < bodySamples + remainderSamples; i++) {
     pcm[leadSamples + i] = Math.sin((2 * Math.PI * 100 * i) / sr) * 0.5;
   }
 
@@ -406,8 +427,27 @@ test('computeLoopBounds trims MP3 leading/trailing silence and snaps to exact 8-
   assert.ok(Math.abs(bounds.loopStart - 0.026) < 0.004, `Expected ~0.026s start, got ${bounds.loopStart}`);
   assert.ok(
     Math.abs((bounds.loopEnd - bounds.loopStart) - 16.0) < 0.001,
-    `Expected exact 16.000s loop, got ${bounds.loopEnd - bounds.loopStart}`
+    `Expected exact 16.000s loop with zero remainder, got ${bounds.loopEnd - bounds.loopStart}`
   );
+
+  // buildSeamlessLoopBuffer slices to exact bar sample count with zero remainder and micro-faded tail
+  const mockCtx = {
+    createBuffer(channels, frames, sampleRate) {
+      const chData = Array.from({ length: channels }, () => new Float32Array(frames));
+      return {
+        numberOfChannels: channels,
+        length: frames,
+        sampleRate,
+        duration: frames / sampleRate,
+        getChannelData: (c) => chData[c]
+      };
+    }
+  };
+  const seamless = AudioEngine.buildSeamlessLoopBuffer(mockCtx, fakeBuffer, bounds.loopStart, bounds.loopEnd);
+  assert.equal(seamless.loopStart, 0);
+  assert.equal(seamless.buffer.length, bodySamples);
+  assert.ok(Math.abs(seamless.loopEnd - 16.0) < 0.0001);
+  assert.equal(seamless.buffer.getChannelData(0)[bodySamples - 1], 0);
 
   // Silent buffer falls back safely without crashing
   const silent = {
@@ -452,11 +492,12 @@ test('i18n has 100% EN/FR/ES key parity, valid HTML data-i18n keys, interpolatio
   assert.equal(restored.lang, 'fr');
 });
 
-test('Auto-Switch Break Each Round cycles breaks cleanly and local file uploader is removed', () => {
-  // Cycles cleanly across all 6 breaks without repeating
+test('Auto-Switch Break Each Round cycles all 14 breaks cleanly and local file uploader is removed', () => {
+  // Cycles cleanly across all 14 breaks without repeating
   assert.equal(State.pickNextBreakId(null), 'zilla1');
   assert.equal(State.pickNextBreakId('zilla1'), 'zilla2');
-  assert.equal(State.pickNextBreakId('zilla6'), 'zilla1');
+  assert.equal(State.pickNextBreakId('zilla6'), 'attack-of-the-bboy-1');
+  assert.equal(State.pickNextBreakId('slap-instrumental'), 'zilla1');
 
   // Persists autoSwitchBreak preference
   const state = State.createInitialState({ autoSwitchBreak: true, mode: 'solo', roundDuration: 10, restDuration: 10 });
