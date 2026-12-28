@@ -53,6 +53,8 @@
       helpModal: doc.getElementById('helpModal'),
       helpModalBackdrop: doc.getElementById('helpModalBackdrop'),
       closeHelpModalBtn: doc.getElementById('closeHelpModalBtn'),
+      helpTabBtns: doc.querySelectorAll('.help-tab-btn'),
+      helpPanels: doc.querySelectorAll('.help-panel'),
       feedbackBtn: doc.getElementById('feedbackBtn'),
       feedbackModal: doc.getElementById('feedbackModal'),
       feedbackModalBackdrop: doc.getElementById('feedbackModalBackdrop'),

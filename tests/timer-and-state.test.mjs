@@ -334,7 +334,11 @@ test('PWA manifest, Service Worker precache list, and compiled Tailwind CSS are 
   assert.equal(html.includes('manifest.webmanifest'), true);
   assert.equal(html.includes('property="og:image"'), true, 'Expected Open Graph share preview image');
   assert.equal(html.includes('name="twitter:card"'), true, 'Expected Twitter Card meta tag');
-  assert.equal(html.includes('id="helpModal"'), true, 'Expected Quick Guide modal');
+  assert.equal(html.includes('id="helpModal"'), true, 'Expected Mode Instructions modal');
+  assert.equal(html.includes('data-help-tab="solo"'), true, 'Expected Solo Lab help tab');
+  assert.equal(html.includes('data-help-tab="1v1"'), true, 'Expected 1v1 Battle help tab');
+  assert.equal(html.includes('data-help-tab="7tosmoke"'), true, 'Expected 7-to-Smoke help tab');
+  assert.equal(html.includes('data-help-tab="deck"'), true, 'Expected Breaks & TV help tab');
   assert.equal(html.includes('id="feedbackModal"'), true, 'Expected Trial Feedback modal');
   assert.equal(html.includes('id="feedbackBtn"'), true, 'Expected Feedback header button');
   assert.equal(typeof Config.FEEDBACK.enabled, 'boolean');

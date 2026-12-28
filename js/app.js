@@ -632,10 +632,30 @@
       }
     });
 
-    // Quick Guide Modal
-    function setHelpModalOpen(open) {
+    // Click-Only Mode Instructions Modal
+    function setHelpTab(tabId) {
+      const valid = ['solo', '1v1', '7tosmoke', 'deck'];
+      const active = valid.includes(tabId) ? tabId : 'solo';
+      if (els.helpTabBtns) {
+        els.helpTabBtns.forEach((btn) => {
+          const isMatch = btn.dataset.helpTab === active;
+          btn.dataset.active = String(isMatch);
+          btn.setAttribute('aria-selected', String(isMatch));
+        });
+      }
+      if (els.helpPanels) {
+        els.helpPanels.forEach((panel) => {
+          panel.classList.toggle('hidden', panel.dataset.helpPanel !== active);
+        });
+      }
+    }
+
+    function setHelpModalOpen(open, initialTab) {
       helpModalOpen = Boolean(open);
       if (!els.helpModal) return;
+      if (helpModalOpen && initialTab) {
+        setHelpTab(initialTab);
+      }
       els.helpModal.classList.toggle('hidden', !helpModalOpen);
       els.helpModal.classList.toggle('flex', helpModalOpen);
       if (helpModalOpen && els.closeHelpModalBtn) {
@@ -646,13 +666,18 @@
     }
 
     if (els.helpBtn) {
-      els.helpBtn.addEventListener('click', () => setHelpModalOpen(true));
+      els.helpBtn.addEventListener('click', () => setHelpModalOpen(true, state.mode));
     }
     if (els.closeHelpModalBtn) {
       els.closeHelpModalBtn.addEventListener('click', () => setHelpModalOpen(false));
     }
     if (els.helpModalBackdrop) {
       els.helpModalBackdrop.addEventListener('click', () => setHelpModalOpen(false));
+    }
+    if (els.helpTabBtns) {
+      els.helpTabBtns.forEach((btn) => {
+        btn.addEventListener('click', () => setHelpTab(btn.dataset.helpTab));
+      });
     }
 
     // Trial Feedback Modal (Formspree)
@@ -868,14 +893,9 @@
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (isEditableTarget(e.target)) return;
 
-      if (feedbackModalOpen) return;
+      if (feedbackModalOpen || helpModalOpen) return;
 
-      if (e.key === '?') {
-        e.preventDefault();
-        setHelpModalOpen(!helpModalOpen);
-      } else if (helpModalOpen) {
-        return;
-      } else if (e.code === 'Space') {
+      if (e.code === 'Space') {
         e.preventDefault();
         timer.toggle();
       } else if (e.key.toLowerCase() === 'r') {
