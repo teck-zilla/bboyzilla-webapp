@@ -6,43 +6,23 @@ const ROOT = process.cwd();
 const IMAGES_DIR = path.join(ROOT, 'assets', 'images');
 const ICONS_DIR = path.join(ROOT, 'assets', 'icons');
 const COVER_FILES = ['bboyzilla1.jpg', 'bboyzilla2.jpg', 'bboyzilla3.jpg'];
-const FAVICON_SOURCE = path.join(IMAGES_DIR, 'teckzilla-2025-removebg-preview.png');
+const ICON_SOURCE = path.join(IMAGES_DIR, 'teckzilla6-removebg-preview.png');
 const MAX_COVER_SIZE = 720;
 
-function createAppIconSvg({ size, paddingRatio = 0.14, rounded = true }) {
+function createIconBackdropSvg({ size, rounded = false }) {
   const rx = rounded ? Math.round(size * 0.22) : 0;
-  const pad = Math.round(size * paddingRatio);
-  const inner = size - pad * 2;
-  const scale = inner / 24;
 
   return `
 <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
   <defs>
-    <radialGradient id="glow" cx="50%" cy="45%" r="60%">
-      <stop offset="0%" stop-color="#00e676" stop-opacity="0.28"/>
+    <radialGradient id="rimGlow" cx="50%" cy="48%" r="54%">
+      <stop offset="0%" stop-color="#00e676" stop-opacity="0.48"/>
+      <stop offset="58%" stop-color="#192231" stop-opacity="0.92"/>
       <stop offset="100%" stop-color="#0a0b0f" stop-opacity="1"/>
     </radialGradient>
   </defs>
   <rect width="${size}" height="${size}" rx="${rx}" fill="#0a0b0f"/>
-  <rect width="${size}" height="${size}" rx="${rx}" fill="url(#glow)"/>
-  ${
-    rounded
-      ? `<rect x="${Math.round(size * 0.035)}" y="${Math.round(size * 0.035)}" width="${Math.round(
-          size * 0.93
-        )}" height="${Math.round(size * 0.93)}" rx="${Math.round(
-          rx * 0.88
-        )}" fill="none" stroke="#00e676" stroke-width="${Math.max(4, Math.round(size * 0.025))}" stroke-opacity="0.75"/>`
-      : ''
-  }
-  <g transform="translate(${pad}, ${pad}) scale(${scale})" fill="none" stroke="#00e676" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-    <rect x="2" y="6" width="20" height="13" rx="2.2" fill="#12141c"/>
-    <circle cx="8" cy="12.5" r="3"/>
-    <circle cx="8" cy="12.5" r="0.9" fill="#00e676" stroke="none"/>
-    <circle cx="16" cy="12.5" r="3"/>
-    <circle cx="16" cy="12.5" r="0.9" fill="#00e676" stroke="none"/>
-    <path d="M6 6L9 3h6l3 3"/>
-    <line x1="11.2" y1="8.8" x2="12.8" y2="8.8"/>
-  </g>
+  <rect width="${size}" height="${size}" rx="${rx}" fill="url(#rimGlow)"/>
 </svg>`.trim();
 }
 
@@ -105,20 +85,35 @@ async function optimizeCovers() {
 }
 
 async function generateIcons() {
-  console.log('Generating PWA icons...');
+  console.log('Generating PWA & Apple touch icons from teckzilla6-removebg-preview.png...');
   await fs.mkdir(ICONS_DIR, { recursive: true });
 
+  const trimmed = await sharp(ICON_SOURCE).trim().png().toBuffer();
+
   const specs = [
-    { file: 'icon-192.png', size: 192, paddingRatio: 0.16, rounded: true },
-    { file: 'icon-512.png', size: 512, paddingRatio: 0.16, rounded: true },
-    { file: 'icon-maskable-512.png', size: 512, paddingRatio: 0.24, rounded: false },
-    { file: 'apple-touch-icon.png', size: 180, paddingRatio: 0.16, rounded: false }
+    { file: 'icon-192.png', size: 192, paddingRatio: 0.08, rounded: false },
+    { file: 'icon-512.png', size: 512, paddingRatio: 0.08, rounded: false },
+    { file: 'icon-maskable-512.png', size: 512, paddingRatio: 0.16, rounded: false },
+    { file: 'apple-touch-icon.png', size: 180, paddingRatio: 0.08, rounded: false }
   ];
 
   for (const spec of specs) {
-    const svg = Buffer.from(createAppIconSvg(spec));
+    const backdrop = Buffer.from(createIconBackdropSvg(spec));
+    const innerSize = Math.round(spec.size * (1 - spec.paddingRatio * 2));
+    const portrait = await sharp(trimmed)
+      .resize(innerSize, innerSize, {
+        fit: 'contain',
+        background: { r: 0, g: 0, b: 0, alpha: 0 }
+      })
+      .png()
+      .toBuffer();
+
     const outPath = path.join(ICONS_DIR, spec.file);
-    await sharp(svg).png({ compressionLevel: 9 }).toFile(outPath);
+    await sharp(backdrop)
+      .composite([{ input: portrait, gravity: 'center' }])
+      .png({ compressionLevel: 9 })
+      .toFile(outPath);
+
     const stat = await fs.stat(outPath);
     console.log(`  ${spec.file}: ${spec.size}x${spec.size} (${(stat.size / 1024).toFixed(1)} KB)`);
   }
@@ -152,10 +147,10 @@ function buildIcoBuffer(entries) {
 }
 
 async function generateFavicons() {
-  console.log('Generating favicons from teckzilla-2025-removebg-preview.png...');
+  console.log('Generating favicons from teckzilla6-removebg-preview.png...');
   await fs.mkdir(ICONS_DIR, { recursive: true });
 
-  const trimmed = await sharp(FAVICON_SOURCE).trim().png().toBuffer();
+  const trimmed = await sharp(ICON_SOURCE).trim().png().toBuffer();
   const sizes = [16, 32, 48];
   const icoEntries = [];
 
