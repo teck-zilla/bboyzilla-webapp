@@ -566,8 +566,15 @@
       const activeBtn = Array.from(els.builtinBreakBtns || []).find(
         (b) => b.dataset.break === targetId
       );
-      if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
-        activeBtn.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (activeBtn && els.builtInBreaksGrid) {
+        const grid = els.builtInBreaksGrid;
+        const gridRect = grid.getBoundingClientRect();
+        const btnRect = activeBtn.getBoundingClientRect();
+        if (btnRect.top < gridRect.top) {
+          grid.scrollTop -= gridRect.top - btnRect.top;
+        } else if (btnRect.bottom > gridRect.bottom) {
+          grid.scrollTop += btnRect.bottom - gridRect.bottom;
+        }
       }
     }
 
@@ -650,6 +657,10 @@
       }
     }
 
+    function syncBodyModalLock() {
+      document.body.classList.toggle('modal-open', Boolean(helpModalOpen || feedbackModalOpen));
+    }
+
     function setHelpModalOpen(open, initialTab) {
       helpModalOpen = Boolean(open);
       if (!els.helpModal) return;
@@ -658,6 +669,7 @@
       }
       els.helpModal.classList.toggle('hidden', !helpModalOpen);
       els.helpModal.classList.toggle('flex', helpModalOpen);
+      syncBodyModalLock();
       if (helpModalOpen && els.closeHelpModalBtn) {
         els.closeHelpModalBtn.focus();
       } else if (!helpModalOpen && els.helpBtn) {
@@ -714,6 +726,7 @@
       if (!els.feedbackModal) return;
       els.feedbackModal.classList.toggle('hidden', !feedbackModalOpen);
       els.feedbackModal.classList.toggle('flex', feedbackModalOpen);
+      syncBodyModalLock();
       if (feedbackModalOpen) {
         setFeedbackStatus(null, '');
         renderFeedbackCategory();

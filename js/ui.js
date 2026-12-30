@@ -168,6 +168,21 @@
     };
 
     let lastRenderedEmbedKey = null;
+    let lastTimerSnapshot = {
+      formatted: null,
+      ringColor: null,
+      bannerText: null,
+      subText: null,
+      startBtnText: null,
+      isWarning: null,
+      smokeClock: null,
+      matchupKey: null,
+      docTitle: null
+    };
+
+    if (els.progressRing) {
+      els.progressRing.style.strokeDasharray = String(RING_CIRCUMFERENCE);
+    }
 
     function clearElement(node) {
       while (node && node.firstChild) {
@@ -190,7 +205,7 @@
           btn.dataset.break = track.id;
           btn.title = `${track.label} (${track.bpm} BPM)`;
           btn.className =
-            'builtin-break-btn pill-btn arcade-btn py-1.5 px-2 rounded-lg border text-left flex items-center justify-between gap-1';
+            'builtin-break-btn pill-btn arcade-btn min-w-0 overflow-hidden py-1.5 px-2 rounded-lg border text-left flex items-center justify-between gap-1';
 
           const nameSpan = doc.createElement('span');
           nameSpan.className = 'text-[11px] font-mono-timer font-bold truncate';
@@ -868,19 +883,24 @@
 
     function renderTimer(state) {
       const formatted = formatTime(state.timeLeft);
-      els.timeDisplay.textContent = formatted;
+      if (lastTimerSnapshot.formatted !== formatted) {
+        lastTimerSnapshot.formatted = formatted;
+        els.timeDisplay.textContent = formatted;
+      }
 
       const ratio = state.totalPhaseTime > 0 ? state.timeLeft / state.totalPhaseTime : 0;
       const offset = RING_CIRCUMFERENCE * (1 - Math.max(0, Math.min(1, ratio)));
-      els.progressRing.style.strokeDasharray = String(RING_CIRCUMFERENCE);
-      els.progressRing.style.strokeDashoffset = String(offset);
+      els.progressRing.style.strokeDashoffset = offset.toFixed(2);
 
       const isWarning =
         state.isRunning &&
         state.phase !== 'countin' &&
         state.timeLeft <= DEFAULTS.warningThresholdSec &&
         state.timeLeft > 0;
-      els.timerWrapper.classList.toggle('warning-pulse', isWarning);
+      if (lastTimerSnapshot.isWarning !== isWarning) {
+        lastTimerSnapshot.isWarning = isWarning;
+        els.timerWrapper.classList.toggle('warning-pulse', isWarning);
+      }
 
       let ringColor = 'var(--accent-primary)';
       let bannerText = tr(state, 'timer.ready');
@@ -955,30 +975,56 @@
         ringColor = 'var(--danger)';
       }
 
-      els.progressRing.style.stroke = ringColor;
-      els.phaseBanner.textContent = bannerText;
-      els.phaseBanner.style.borderColor = ringColor;
-      els.subStatus.textContent = subText;
-      els.startPauseBtn.textContent = state.isRunning
+      if (lastTimerSnapshot.ringColor !== ringColor) {
+        lastTimerSnapshot.ringColor = ringColor;
+        els.progressRing.style.stroke = ringColor;
+        els.phaseBanner.style.borderColor = ringColor;
+      }
+      if (lastTimerSnapshot.bannerText !== bannerText) {
+        lastTimerSnapshot.bannerText = bannerText;
+        els.phaseBanner.textContent = bannerText;
+      }
+      if (lastTimerSnapshot.subText !== subText) {
+        lastTimerSnapshot.subText = subText;
+        els.subStatus.textContent = subText;
+      }
+
+      const startBtnText = state.isRunning
         ? tr(state, 'controls.pause')
         : state.phase === 'done'
         ? tr(state, 'controls.restart')
         : tr(state, 'controls.start');
+      if (lastTimerSnapshot.startBtnText !== startBtnText) {
+        lastTimerSnapshot.startBtnText = startBtnText;
+        els.startPauseBtn.textContent = startBtnText;
+      }
 
-      if (state.mode === '7tosmoke') {
+      const smokeFormatted = state.mode === '7tosmoke' ? formatTime(state.smokeClockLeft) : '';
+      if (state.mode === '7tosmoke' && lastTimerSnapshot.smokeClock !== smokeFormatted) {
+        lastTimerSnapshot.smokeClock = smokeFormatted;
         if (els.smokeClockDisplay) {
-          els.smokeClockDisplay.textContent = formatTime(state.smokeClockLeft);
+          els.smokeClockDisplay.textContent = smokeFormatted;
         }
         if (els.stageSmokeClock) {
-          els.stageSmokeClock.textContent = formatTime(state.smokeClockLeft);
+          els.stageSmokeClock.textContent = smokeFormatted;
         }
       }
 
-      renderStageMatchup(state);
+      const holder = state.smokeDancers[0];
+      const challenger = state.smokeDancers[1];
+      const matchupKey = `${state.mode}|${state.phase}|${state.activeDancer}|${state.dancerAName}|${state.dancerBName}|${state.cypherDisplay}|${state.lang}|${holder ? `${holder.name}:${holder.score}` : ''}|${challenger ? `${challenger.name}:${challenger.score}` : ''}`;
+      if (lastTimerSnapshot.matchupKey !== matchupKey) {
+        lastTimerSnapshot.matchupKey = matchupKey;
+        renderStageMatchup(state);
+      }
 
-      doc.title = state.isRunning
+      const nextTitle = state.isRunning
         ? `${formatted} • ${bannerText} | B-Boy Zilla`
         : tr(state, 'app.baseTitle');
+      if (lastTimerSnapshot.docTitle !== nextTitle) {
+        lastTimerSnapshot.docTitle = nextTitle;
+        doc.title = nextTitle;
+      }
     }
 
     return {

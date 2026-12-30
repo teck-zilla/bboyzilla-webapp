@@ -18,36 +18,54 @@
   color: var(--accent-contrast);
 }
 
+html {
+  background-color: var(--bg-base);
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   background-color: var(--bg-base);
   color: #f3f4f6;
   font-family: 'Oswald', sans-serif;
   min-height: 100vh;
-  overflow-x: hidden;
+  min-height: 100dvh;
+  overflow-x: clip;
   position: relative;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* Full-screen dynamic EP artwork background */
+body.modal-open {
+  overflow: hidden;
+}
+
+/* Full-screen dynamic EP artwork background (locked to lvh so mobile URL bar never causes jumps) */
 .ep-backdrop {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
   background-color: var(--bg-base);
+  transform: translate3d(0, 0, 0);
 }
 
 .ep-backdrop-layer {
   position: absolute;
   inset: 0;
   opacity: 0;
-  transform: scale(1.03);
+  transform: translate3d(0, 0, 0) scale(1.03);
   transition: opacity 0.55s ease, transform 0.65s ease;
 }
 
 .ep-backdrop-layer[data-active='true'] {
   opacity: 1;
-  transform: scale(1);
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 .ep-backdrop-img {
@@ -73,11 +91,27 @@ body {
   background-size: 100% 100%, 100% 100%, 32px 32px, 32px 32px;
 }
 
-/* Frosted-glass elevation over full artwork backdrop */
+/* Frosted-glass elevation on desktop; solid translucent surface on mobile to prevent GPU blur flicker */
 .bg-\[\#12141c\] {
-  background-color: rgba(18, 20, 28, 0.78);
+  background-color: rgba(18, 20, 28, 0.82);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
+}
+
+@media (max-width: 768px) {
+  .bg-\[\#12141c\] {
+    background-color: rgba(16, 18, 26, 0.92);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  /* Prevent iOS Safari auto-zoom when tapping text/number inputs or selects */
+  input[type='text'],
+  input[type='number'],
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
 }
 
 .font-display {
@@ -227,9 +261,9 @@ select:focus-visible {
   box-shadow: 0 0 18px var(--accent-glow);
 }
 
-/* Progress ring & warning state */
+/* Progress ring & warning state (avoid CSS stroke-dashoffset transition fighting 50ms tick) */
 .ring-transition {
-  transition: stroke-dashoffset 0.08s linear, stroke 0.25s ease;
+  transition: stroke 0.25s ease;
 }
 
 @keyframes pulseWarning {
@@ -244,8 +278,26 @@ select:focus-visible {
   }
 }
 
+@keyframes pulseWarningMobile {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.72;
+  }
+}
+
 .warning-pulse {
   animation: pulseWarning 0.55s ease-in-out infinite;
+}
+
+@media (max-width: 768px) {
+  .warning-pulse {
+    animation: pulseWarningMobile 0.55s ease-in-out infinite;
+    filter: none;
+    transform: none;
+  }
 }
 
 /* Custom Range Slider */
@@ -290,7 +342,12 @@ input[type='range']::-moz-range-thumb {
   box-shadow: 0 0 8px var(--accent-glow);
 }
 
-/* Custom thin scrollbars */
+/* Custom thin scrollbars + prevent scroll chaining on mobile */
+.smoke-scroll {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
 .smoke-scroll::-webkit-scrollbar {
   width: 5px;
 }
@@ -323,6 +380,7 @@ body.cypher-display .show-in-display {
 body.cypher-display .app-shell {
   max-width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
   padding: max(1rem, env(safe-area-inset-top)) 1.5rem max(1rem, env(safe-area-inset-bottom));
   justify-content: center;
 }
@@ -337,6 +395,7 @@ body.cypher-display .stage-grid {
 body.cypher-display #timerStageCard {
   width: 100%;
   min-height: calc(100vh - 2rem);
+  min-height: calc(100dvh - 2rem);
   justify-content: space-between;
   padding: 1.5rem 2rem;
   border-color: var(--accent-primary);
@@ -372,22 +431,23 @@ body.cypher-display #stageMatchupBar {
 
   body.cypher-display #timerStageCard {
     min-height: calc(100vh - 1.25rem);
-    padding: 0.9rem 0.9rem 1rem;
+    min-height: calc(100dvh - 1.25rem);
+    padding: 0.85rem 0.75rem 1rem;
   }
 
   body.cypher-display #phaseBanner {
-    font-size: clamp(1.5rem, 6vw, 2.2rem);
-    padding: 0.25rem 1.15rem;
-    margin-bottom: 0.6rem;
+    font-size: clamp(1.4rem, 5.8vw, 2.1rem);
+    padding: 0.25rem 1rem;
+    margin-bottom: 0.5rem;
   }
 
   body.cypher-display #timerWrapper {
-    width: min(38vh, 260px);
-    height: min(38vh, 260px);
+    width: min(36dvh, 240px);
+    height: min(36dvh, 240px);
   }
 
   body.cypher-display #timeDisplay {
-    font-size: clamp(3rem, 12vw, 4.5rem);
+    font-size: clamp(2.75rem, 11vw, 4.2rem);
   }
 }
 
